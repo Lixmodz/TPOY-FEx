@@ -973,6 +973,8 @@ insert_once(game_activity,
         float tpoyDp = getResources().getDisplayMetrics().density;
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(Math.round(42 * tpoyDp), Math.round(42 * tpoyDp), Gravity.TOP | Gravity.LEFT);
         root.addView(tpoyMenu, tp);
+        controls.onEditStart = () -> { panel.close(); InGamePanel.closeOne(); pausedView.setVisibility(View.GONE); tpoyMenu.setVisibility(View.GONE); };
+        controls.onEditEnd = () -> { tpoyMenu.setVisibility(View.VISIBLE); if (paused) pausedView.setVisibility(View.VISIBLE); };
         android.content.SharedPreferences tpoyPrefs = getSharedPreferences("launcher", MODE_PRIVATE);
         tpoyMenu.post(() -> {{
             float savedX = tpoyPrefs.getFloat("tpoy_menu_x", -1f);
