@@ -865,3 +865,16 @@ hud_settings = "android/app/src/main/java/dev/peanuts/overlay/HudSettings.java"
 replace_once(hud_settings,
     'static final String[] PILL_MINIMAL = {"fps"};',
     'static final String[] PILL_MINIMAL = {"fps", "battery"};')
+
+
+# TPOY-FEx: replace the branded game-start cover with a plain black screen.
+start_cover = "android/app/src/main/java/dev/peanuts/ui/StartCover.java"
+replace_once(start_cover,
+    "        g.setBackgroundColor(PUi.col(act, R.color.bn_bg));",
+    "        g.setBackgroundColor(android.graphics.Color.BLACK);")
+replace_once(start_cover,
+    "        back = new BananaBackgroundView(act);\n        BackgroundFlow.clock(back);",
+    "        back = new BananaBackgroundView(act);\n        back.setVisibility(View.GONE);   // TPOY-FEx: no decorative background during game startup.\n        BackgroundFlow.clock(back);")
+replace_once(start_cover,
+    "        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));",
+    "        col.setVisibility(View.GONE);   // TPOY-FEx: hide game art, peanut mark and title; keep a full black cover.\n        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));")
