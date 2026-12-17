@@ -899,36 +899,17 @@ replace_once(controls_painter,
     '    private int inkFor(int rgb, boolean held) { return held || Colors.darkInk(rgb) ? argb(0.95f * clear(), DARK_INK) : argb(0.95f * clear(), 0xFFFFFF); }',
     '    private int inkFor(int rgb, boolean held) { return argb(0.98f * clear(), 0xFFFFFF); }')
 
-# TPOY-FEx: progress notifications show only the progress bar and percentage; keep their actions.
+# TPOY-FEx: progress notifications show only the progress bar and percentage.
 pack_service = "android/app/src/ondevice/java/dev/nxnative/android/PackService.java"
-replace_line_containing(pack_service,
-    'b.setContentTitle((running ? "Building " + name',
-    '        b.setContentTitle("");')
-replace_once(pack_service,
-    '        if (j == null) return b.setContentTitle("Building " + name + sim).setContentText("Starting…").build();',
-    '        if (j == null) return b.setContentTitle("").setContentText("").setProgress(100, 0, true).build();')
-replace_once(pack_service,
-    '        if ((checking || checkRunning) && j == job) return b.setContentTitle("Checking " + name + "\'s shaders").setContentText(dev.peanuts.build.ReuseCheck.NOTE).setOngoing(true).build();',
-    '        if ((checking || checkRunning) && j == job) return b.setContentTitle("").setContentText("").setProgress(100, 0, true).setOngoing(true).build();')
-replace_once(pack_service,
-    '            if (again) b.addAction(goOnAction).addAction(pauseAction);\n            else { b.addAction(pauseAction); if (goOnAction != null) b.addAction(goOnAction); }',
-    '            // TPOY-FEx: no text action buttons in the progress notification.')
-replace_once(pack_service,
-    '            b.setContentText("").setSubText(pct + " %").setOngoing(true).addAction(pauseAction);',
-    '            b.setContentText("").setSubText(pct + " %").setOngoing(true);')
-replace_once(pack_service,
-    '            b.addAction(new Notification.Action.Builder(null, state.equals("failed") ? "Retry" : "Resume",\n                    PendingIntent.getForegroundService(this, 2, resume, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());',
-    '            // TPOY-FEx: resume and retry remain available inside the app, not as notification text.')
-
-replace_once(pack_service,
-    '            b.setContentText(j.stepText() + j.quietText()).setSubText("Step " + (i + 1) + " of " + Job.STEPS.length + ", " + pct + " %").setOngoing(true).addAction(pauseAction);',
-    '            b.setContentText("").setSubText(pct + " %").setOngoing(true).addAction(pauseAction);')
-replace_once(pack_service,
-    '            b.setContentText(again ? PackPolicy.HOT_AGAIN : PrepareText.capital(Job.reasonText(j.reason())) + ".").setStyle(new Notification.BigTextStyle().bigText(j.stepText() + ", " + pct + " %\\n" + why))',
-    '            b.setContentText("").setStyle(new Notification.BigTextStyle().bigText(pct + " %")).setSubText(pct + " %")')
-replace_once(pack_service,
-    '            b.setContentText(j.stepText() + ", " + pct + " %").setStyle(new Notification.BigTextStyle().bigText(j.stepText() + ", " + pct + " %\\n" + why)).setOngoing(false);',
-    '            b.setContentText("").setStyle(new Notification.BigTextStyle().bigText(pct + " %")).setSubText(pct + " %").setOngoing(false);')
+replace_line_containing(pack_service, 'if (j == null) return b.setContentTitle(', '        if (j == null) return b.setContentTitle("").setContentText("").setProgress(100, 0, true).build();')
+replace_line_containing(pack_service, 'if ((checking || checkRunning) && j == job) return b.setContentTitle(', '        if ((checking || checkRunning) && j == job) return b.setContentTitle("").setContentText("").setProgress(100, 0, true).setOngoing(true).build();')
+replace_line_containing(pack_service, 'b.setContentTitle((running ? "Building " + name', '        b.setContentTitle("");')
+replace_line_containing(pack_service, 'if (state.equals("done")) return b.setContentTitle(', '        if (state.equals("done")) return b.setContentTitle("").setContentText("").setAutoCancel(true).build();')
+replace_line_containing(pack_service, 'b.setContentText(again ? PackPolicy.HOT_AGAIN', '            b.setContentText("").setStyle(new Notification.BigTextStyle().bigText(pct + " %")).setSubText(pct + " %").setOngoing(true);')
+replace_line_containing(pack_service, 'if (again) b.addAction(goOnAction)', '            // TPOY-FEx: notification has no text actions.')
+replace_line_containing(pack_service, 'b.setContentText(j.stepText() + j.quietText())', '            b.setContentText("").setSubText(pct + " %").setOngoing(true);')
+replace_line_containing(pack_service, 'b.setContentText(j.stepText() + ", " + pct + " %")', '            b.setContentText("").setStyle(new Notification.BigTextStyle().bigText(pct + " %")).setSubText(pct + " %").setOngoing(false);')
+replace_line_containing(pack_service, 'b.addAction(new Notification.Action.Builder(null, state.equals("failed")', '            // TPOY-FEx: retry/resume remain available in the app.')
 
 # TPOY-FEx: black-and-yellow styling for the Game source picker only.
 insert_once(main,
