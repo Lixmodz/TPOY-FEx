@@ -956,4 +956,5 @@ insert_once(game_activity,
                         }
                     }).setNegativeButton("Cerrar", null).show();
         });
-        root.addView(panel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));""")
+        // The original root.addView(panel, ...) anchor remains after this insertion.
+        """)
