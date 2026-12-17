@@ -147,7 +147,7 @@ insert_once(library, "    static void buildAll(Activity a) {", "    public stati
 insert_once(library,
     "    private static Build build;",
     """    private static Runnable tpoyBuildReadyListener;
-    public static void setTPOYBuildReadyListener(Runnable listener) { tpoyBuildReadyListener = listener; }
+    public static void setTPOYBuildReadyListener(Runnable listener) { tpoyBuildReadyListener = listener; Library l = current; if (listener != null && l != null && l.popReady != null) listener.run(); }
     public static void playLatestReady(Activity a) {
         Library l = current;
         String id = l == null ? null : l.popReady;
@@ -166,6 +166,9 @@ insert_once(library,
     }
 
 """)
+replace_once(library,
+    "                if (inFront) { Haptics.play(anchor(), Haptics.Word.DONE); popReady = b.titleId; popReadyAt = android.os.SystemClock.uptimeMillis(); }",
+    "                if (inFront) Haptics.play(anchor(), Haptics.Word.DONE);")
 replace_once(library,
     "            pushBuild();\n        }\n    }; }",
     """            if (ok && tpoyBuildReadyListener != null) tpoyBuildReadyListener.run();
