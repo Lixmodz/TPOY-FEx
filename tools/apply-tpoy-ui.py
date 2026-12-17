@@ -863,6 +863,46 @@ replace_once(controls_painter,
     "fill.setShadowLayer(1.0f * dp, 0, 0.6f * dp, argb(0.24f * Math.min(1, opacity / 0.7f), 0));")
 
 
+# TPOY-FEx: translate the native layout editor; its drag, pinch and per-control +/- sizing stay intact.
+touch_controls = "android/app/src/main/java/dev/nxnative/android/TouchControls.java"
+replace_once(touch_controls,
+    'private static final String[] TOOL = {"This game", "Undo", "Grid", "Buttons", "Colors", "Top", "Centre", "Bottom", "Reset", "Done"};',
+    'private static final String[] TOOL = {"Este juego", "Deshacer", "Cuadrícula", "Botones", "Colores", "Arriba", "Centro", "Abajo", "Restablecer", "Listo"};')
+replace_once(touch_controls,
+    'private static final String[] BAR = {"−", "+", "Hide", "Reset", "Cancel", "OK", "Mode", "Look"};',
+    'private static final String[] BAR = {"−", "+", "Ocultar", "Restablecer", "Cancelar", "Aceptar", "Modo", "Aspecto"};')
+
+# TPOY-FEx: simplify the pause screen to its single Spanish label.
+replace_once(game_activity,
+    '        pausedView.setText("Paused\\n\\nTap to continue  (A or Start on a gamepad)");',
+    '        pausedView.setText("Pausado");')
+
+# TPOY-FEx: stronger charcoal translucent controls, clear white outlines and white labels.
+replace_once(controls_painter,
+    '    private float fillA(int rgb) { return Math.min(1, (rgb == Colors.NONE ? 0.8f : 1.25f) * opacity); }',
+    '    private float fillA(int rgb) { return Math.min(0.78f, (rgb == Colors.NONE ? 0.72f : 1.10f) * opacity); }')
+replace_once(controls_painter,
+    '        fill.setColor(held ? argb(0.93f * clear(), 0xFFFFFF) : argb(fillA(rgb), rgb == Colors.NONE ? Colors.DARK : rgb));',
+    '        fill.setColor(held ? argb(0.88f * clear(), 0xFFFFFF) : argb(fillA(rgb), rgb == Colors.NONE ? 0x202127 : rgb));')
+replace_once(controls_painter,
+    '    private int inkFor(int rgb, boolean held) { return held || Colors.darkInk(rgb) ? argb(0.95f * clear(), DARK_INK) : argb(0.95f * clear(), 0xFFFFFF); }',
+    '    private int inkFor(int rgb, boolean held) { return argb(0.98f * clear(), 0xFFFFFF); }')
+
+# TPOY-FEx: progress notifications show only the progress bar and percentage; keep their actions.
+pack_service = "android/app/src/ondevice/java/dev/nxnative/android/PackService.java"
+replace_once(pack_service,
+    '            b.setContentTitle((running ? "Building " + name : waiting ? "Waiting to build " + name : state.equals("failed") ? "Building " + name + " stopped" : "Paused: " + name) + sim);',
+    '            b.setContentTitle("");')
+replace_once(pack_service,
+    '            b.setContentText(j.stepText() + j.quietText()).setSubText("Step " + (i + 1) + " of " + Job.STEPS.length + ", " + pct + " %").setOngoing(true).addAction(pauseAction);',
+    '            b.setContentText("").setSubText(pct + " %").setOngoing(true).addAction(pauseAction);')
+replace_once(pack_service,
+    '            b.setContentText(again ? PackPolicy.HOT_AGAIN : PrepareText.capital(Job.reasonText(j.reason())) + ".").setStyle(new Notification.BigTextStyle().bigText(j.stepText() + ", " + pct + " %\\n" + why))',
+    '            b.setContentText("").setStyle(new Notification.BigTextStyle().bigText(pct + " %")).setSubText(pct + " %")')
+replace_once(pack_service,
+    '            b.setContentText(j.stepText() + ", " + pct + " %").setStyle(new Notification.BigTextStyle().bigText(j.stepText() + ", " + pct + " %\\n" + why)).setOngoing(false);',
+    '            b.setContentText("").setStyle(new Notification.BigTextStyle().bigText(pct + " %")).setSubText(pct + " %").setOngoing(false);')
+
 # TPOY-FEx: black-and-yellow styling for the Game source picker only.
 insert_once(main,
     "    /** Add game: the dump is a folder (base/, updates/) or one .nup file (NUP.md); the user says which, then the system picker opens for it */",
@@ -917,7 +957,7 @@ replace_once(game_activity,
 # TPOY-FEx: in-game T menu. Keep the existing game controls and engine pipeline intact.
 insert_once(game_activity,
     "        root.addView(panel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));",
-    """        // TPOY-FEx: draggable in-game settings launcher; its position is saved.
+    """        // TPOY-FEx: movable in-game quick menu.
         TextView tpoyMenu = new TextView(this);
         tpoyMenu.setText("T");
         tpoyMenu.setTextColor(Color.WHITE);
@@ -934,80 +974,72 @@ insert_once(game_activity,
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(Math.round(42 * tpoyDp), Math.round(42 * tpoyDp), Gravity.TOP | Gravity.LEFT);
         root.addView(tpoyMenu, tp);
         android.content.SharedPreferences tpoyPrefs = getSharedPreferences("launcher", MODE_PRIVATE);
-        tpoyMenu.post(() -> {
+        tpoyMenu.post(() -> {{
             float savedX = tpoyPrefs.getFloat("tpoy_menu_x", -1f);
             float savedY = tpoyPrefs.getFloat("tpoy_menu_y", -1f);
             tpoyMenu.setX(savedX >= 0 ? Math.min(savedX, Math.max(0, root.getWidth() - tpoyMenu.getWidth())) : Math.max(0, root.getWidth() - tpoyMenu.getWidth() - 12 * tpoyDp));
             tpoyMenu.setY(savedY >= 0 ? Math.min(savedY, Math.max(0, root.getHeight() - tpoyMenu.getHeight())) : 28 * tpoyDp);
-        });
-        tpoyMenu.setOnClickListener(v -> {
-            boolean overlayEnabled = tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
-            String[] choices = {"Overlay FPS: " + (overlayEnabled ? "Ocultar" : "Mostrar"),
-                    "Resolución: 720p", "Resolución: 1080p"};
+        }});
+        tpoyMenu.setOnClickListener(v -> {{
+            String[] choices = {{"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")}};
             new AlertDialog.Builder(this).setTitle("TPOY-FEx")
-                    .setItems(choices, (dialog, which) -> {
-                        if (which == 0) {
-                            tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", !overlayEnabled).apply();
-                            // The existing 500 ms overlay tick applies the switch without starting a second tick loop.
-                        } else {
-                            String label = which == 1 ? "720p" : "1080p";
-                            String size = which == 1 ? "1280x720" : "1920x1080";
-                            Profile profile = Profile.of(titleId());
-                            if (profile == null || !profile.hasResolution()) {
-                                Toast.makeText(this, "Este juego no ofrece cambio de resolución mediante el perfil de Peanuts Native.", Toast.LENGTH_LONG).show();
+                    .setItems(choices, (dialog, which) -> {{
+                        if (which == 0) {{
+                            if (ScreenMode.fixed(titleId()) != null) {{
+                                Toast.makeText(this, "Este juego fija el modo de consola desde su perfil.", Toast.LENGTH_LONG).show();
                                 return;
-                            }
-                            String[] modes = profile.modes();
-                            if (modes != null) {
-                                boolean supported = false;
-                                for (String mode : modes) if (size.equals(mode)) supported = true;
-                                if (!supported) {
-                                    Toast.makeText(this, "Este juego usa modos Docked/Handheld y no ofrece " + label + ".", Toast.LENGTH_LONG).show();
-                                    return;
-                                }
-                            }
-                            java.util.List<ResPresets.Preset> presets = ResPresets.presets(profile);
-                            if (!presets.isEmpty()) Prefs.resPreset(this, titleId(), ResPresets.ADVANCED);
-                            Prefs.gameWindow(this, titleId(), size);
-                            boolean appliedLive = false;
-                            if (profile.resolutionLive()) {
-                                int[] mode = profile.resolutionLive(Prefs.startWindow(this, titleId()));
-                                if (mode != null) appliedLive = Native.graphicsModeSet(mode[0], mode[1]);
-                            }
-                            String message = appliedLive
-                                    ? "Resolución aplicada: " + label
-                                    : "Resolución guardada: " + label + " (Peanuts Native la aplicará al iniciar el juego)";
-                            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
-                        }
-                    }).setNegativeButton("Cerrar", null).show();
-        });
-        final float[] drag = {-1f, -1f, 0f, 0f};
-        final boolean[] moved = {false};
+                            }}
+                            String[] modes = {{"Acoplado: hasta 1080p", "Portátil: hasta 720p, menor carga gráfica"}};
+                            new AlertDialog.Builder(this).setTitle("Modo de consola")
+                                    .setSingleChoiceItems(modes, ScreenMode.mode(this, titleId()), (d, selected) -> {{
+                                        ScreenMode.set(this, titleId(), selected);
+                                        boolean liveApplied = Native.graphicsModeSet(-1, 1 - selected);
+                                        if (!liveApplied) Toast.makeText(this, "Guardado. Se aplicará al iniciar el juego.", Toast.LENGTH_SHORT).show();
+                                        else Toast.makeText(this, selected == 0 ? "Modo Acoplado activado" : "Modo Portátil activado", Toast.LENGTH_SHORT).show();
+                                        d.dismiss();
+                                    }}).setNegativeButton("Cancelar", null).show();
+                        }} else if (which == 1) {{
+                            String[] pictureModes = {{"Ajustar", "Completo"}};
+                            new AlertDialog.Builder(this).setTitle("Pantalla")
+                                    .setSingleChoiceItems(pictureModes, runStretch() ? 1 : 0, (d, selected) -> {{
+                                        picture(selected == 1, runPictureSize());
+                                        d.dismiss();
+                                    }}).setNegativeButton("Cancelar", null).show();
+                        }} else if (which == 2) {{
+                            controls.startEditLayout();
+                        }} else {{
+                            boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
+                            tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
+                        }}
+                    }}).setNegativeButton("Cerrar", null).show();
+        }});
+        final float[] drag = {{-1f, -1f, 0f, 0f}};
+        final boolean[] moved = {{false}};
         final int touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
-        tpoyMenu.setOnTouchListener((v, event) -> {
+        tpoyMenu.setOnTouchListener((v, event) -> {{
             int action = event.getActionMasked();
-            if (action == android.view.MotionEvent.ACTION_DOWN) {
+            if (action == android.view.MotionEvent.ACTION_DOWN) {{
                 drag[0] = event.getRawX(); drag[1] = event.getRawY();
                 drag[2] = v.getX(); drag[3] = v.getY(); moved[0] = false;
                 return true;
-            }
-            if (action == android.view.MotionEvent.ACTION_MOVE && drag[0] >= 0) {
+            }}
+            if (action == android.view.MotionEvent.ACTION_MOVE && drag[0] >= 0) {{
                 float dx = event.getRawX() - drag[0], dy = event.getRawY() - drag[1];
                 if (!moved[0] && Math.hypot(dx, dy) > touchSlop) moved[0] = true;
-                if (moved[0]) {
+                if (moved[0]) {{
                     v.setX(Math.max(0, Math.min(drag[2] + dx, root.getWidth() - v.getWidth())));
                     v.setY(Math.max(0, Math.min(drag[3] + dy, root.getHeight() - v.getHeight())));
-                }
+                }}
                 return true;
-            }
-            if (action == android.view.MotionEvent.ACTION_UP) {
+            }}
+            if (action == android.view.MotionEvent.ACTION_UP) {{
                 if (moved[0]) tpoyPrefs.edit().putFloat("tpoy_menu_x", v.getX()).putFloat("tpoy_menu_y", v.getY()).apply();
                 else v.performClick();
                 drag[0] = -1f;
                 return true;
-            }
-            if (action == android.view.MotionEvent.ACTION_CANCEL) { drag[0] = -1f; return true; }
+            }}
+            if (action == android.view.MotionEvent.ACTION_CANCEL) {{ drag[0] = -1f; return true; }}
             return true;
-        });
+        }});
         // The original root.addView(panel, ...) anchor remains after this insertion.
         """)
