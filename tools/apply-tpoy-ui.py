@@ -342,7 +342,7 @@ replace_once(copy,
     'AlertDialog d = Ui.sheet(a, "Copy into the app", t).setNegativeButton("Stop", (x, w) -> cancel[0] = true).setCancelable(false).show();',
     'AlertDialog d = Ui.sheet(a, "Copiando", t).setNegativeButton("Cancelar", (x, w) -> cancel[0] = true).setCancelable(false).show();\n        tpoyWhiteCopyDialog(d, t);')
 replace_once(copy,
-    '                + "\\n\\nKeep the app open. The copy goes to the app\'s own storage, so it needs no All files access."; ',
+    '                + "\\n\\nKeep the app open. The copy goes to the app\'s own storage, so it needs no All files access.";',
     '                ;')
 insert_once(copy,
     '    private static final class Item {',
