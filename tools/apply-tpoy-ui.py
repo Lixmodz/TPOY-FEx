@@ -826,3 +826,40 @@ insert_once(main,
             }
         }
 """)
+
+
+# TPOY-FEx: simplify gameplay notices and keep a compact FPS + battery-temperature HUD.
+exit_watch = "android/app/src/main/java/dev/nxnative/android/ExitWatch.java"
+replace_once(exit_watch,
+    "                showing = b.show();",
+    "                // TPOY-FEx: keep the exit record and logs, but do not interrupt Home with a crash notice.\\n                shown(a);")
+
+replace_once(main,
+    """        // PEANUTS begin: recommend Turnip before a system-driver launch, or warn before a known bad driver build's, each with a one-launch bypass.
+        if (GpuDriver.launchesSystem(this, g.titleId) && Readiness.customDriversFit(Prefs.facts(this, Recommend.SYSTEM))) {   // only where a custom driver can load: a Mali, Xclipse or PowerVR GPU has its system driver alone
+            new dev.peanuts.ui.Sheet(this).setTitle("Turnip recommended")
+                    .setMessage("You're about to play with the system GPU driver. We recommend Turnip for better game compatibility and stability."
+                            + (GpuDriver.selected(this, g.titleId) != null ? "\\n\\nAn extra driver setting is forcing the system driver. Change that setting to use your selected driver." : ""))
+                    .setPositiveButton("Choose driver", (d, w) -> {
+                        gameSettings(g);
+                        dev.peanuts.ui.DriverActivity.openForGame(this, g.titleId, g.name);
+                    })
+                    .setNeutralButton("Play anyway", (d, w) -> startWithDriver(g))
+                    .setNegativeButton("Cancel", null).show();
+            return;
+        }
+        // A known bad build (KnownDrivers) on this GPU: asked at each start, the player decides""",
+    """        // TPOY-FEx: skip the Turnip recommendation dialog; launch with the driver's current selection.
+        // A known bad build (KnownDrivers) on this GPU: asked at each start, the player decides""")
+
+const hud = "android/app/src/main/java/dev/peanuts/overlay/Hud.java"
+replace_once(hud, 'static String style(SharedPreferences p) { return p.getString(STYLE, "table"); }',
+                  'static String style(SharedPreferences p) { return p.getString(STYLE, "pill"); }')
+replace_once(hud, 'static String preset(SharedPreferences p) { return p.getString(PRESET, "pill".equals(style(p)) ? "normal" : HudSettings.DEFAULT_PRESET); }',
+                  'static String preset(SharedPreferences p) { return p.getString(PRESET, "minimal"); }')
+replace_once(hud, '(lv > 0 && !Float.isNaN(batTemp) ? String.format(Locale.ROOT, "%.0f° ", batTemp) : "") + batLevel + "%"',
+                  '(!Float.isNaN(batTemp) ? String.format(Locale.ROOT, "%.0f° ", batTemp) : "") + batLevel + "%"')
+
+const hudSettings = "android/app/src/main/java/dev/peanuts/overlay/HudSettings.java"
+replace_once(hudSettings, 'static final String DEFAULT_PRESET = "full";', 'static final String DEFAULT_PRESET = "minimal";')
+replace_once(hudSettings, 'static final String[] PILL_MINIMAL = {"fps"};', 'static final String[] PILL_MINIMAL = {"fps", "battery"};')
