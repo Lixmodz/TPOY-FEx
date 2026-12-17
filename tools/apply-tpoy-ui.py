@@ -37,7 +37,7 @@ replace_once(
 )
 replace_once(
     "android/app/src/main/java/dev/nxnative/android/SidePanel.java",
-    "    private static final int FOCUS = 0xFFFFD54F;",
+    "    private static final int FOCUS = 0xFFFFD54F;   // the tab bar's selected tab and the focus frame: a banana yellow, dark text on it",
     "    private static final int FOCUS = 0xFFFFFFFF; // TPOY-FEx white focus",
 )
 replace_once(
