@@ -298,6 +298,11 @@ replace_once(side, "            t.setBackgroundColor(on ? FOCUS : 0);", "       
 replace_once(side, "        x.setTextColor(0xFFE8EAED);", "        x.setTextColor(0xFFFFFFFF); // TPOY-FEx white close label")
 driver_activity = "android/app/src/main/java/dev/peanuts/ui/DriverActivity.java"
 replace_once(driver_activity,
+    `        PUi.add(content, PUi.body(this, "System is the phone's own driver. A custom one can make a game run faster or look right, and another game worse. "
+                + (gameTitleId != null ? "Your choice applies to this game on its next start." : "Your choice applies to games using the app default.")), 4);`,
+    "        // TPOY-FEx: explanatory paragraph removed.")
+
+replace_once(driver_activity,
     "        frame.addView(new BananaBackgroundView(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));",
     "        frame.setBackgroundColor(Color.WHITE); // TPOY-FEx light driver window")
 replace_once(driver_activity,
@@ -390,7 +395,7 @@ replace_once(game, "        root.addView(handle, root.indexOfChild(panel), new F
 replace_once(game, "        InGamePanel.attach(this, root, panel);   // PEANUTS: the game menu at the left (dev.peanuts.ingame.GameMenu) and its swipe in from the left edge", "        // TPOY-FEx: left-edge game menu and swipe gesture removed.")
 replace_once(game, "        panelHint(root);", "        // TPOY-FEx: no hint for disabled in-game menus.")
 replace_once(side, "    void open() {", "    void open() {\n        // TPOY-FEx: disable the right-side in-game quick menu entirely.\n        if (Boolean.TRUE.equals(Boolean.TRUE)) return;")
-replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">TPOY-FEx</string>')
+replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">Tpoy-Fex</string>')
 
 copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
 replace_once(copy,
@@ -550,3 +555,16 @@ replace_once(library,
 replace_once(library,
     "UI.post(() -> { icons.put(x.titleId, b); BottomScreen.icon(x.titleId, b); TextView tile = tiles.get(x.titleId);",
     "UI.post(() -> { icons.put(x.titleId, b); BottomScreen.icon(x.titleId, b); renderTPOYGames(); TextView tile = tiles.get(x.titleId);")
+
+
+# TPOY-FEx app identity: cheerful bubble mascot and display name.
+manifest = "android/app/src/main/AndroidManifest.xml"
+replace_once(manifest, 'android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"')
+replace_once(manifest, 'android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher_round"')
+foreground = "android/app/src/main/res/drawable/ic_launcher_foreground.xml"
+replace_once(foreground,
+    '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@drawable/ic_banana_happy" />\n    <item android:drawable="@drawable/ic_launcher_badge" />\n</layer-list>',
+    '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@drawable/tpoy_bubble" />\n</layer-list>')
+colors = "android/app/src/main/res/values/colors.xml"
+replace_once(colors, '<color name="ic_launcher_background">#FF1E5B3A</color>',
+             '<color name="ic_launcher_background">#FF5422C8</color>')
