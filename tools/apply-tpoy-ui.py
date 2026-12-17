@@ -60,10 +60,6 @@ new_home = """    private void buildHome(LinearLayout content) {
         homeAction(content, "Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
         homeAction(content, "Game", this::addGame);
         homeAction(content, "Build", () -> dev.peanuts.ui.Library.buildAllFromLauncher(this));
-        Button playReady = homeAction(content, "▶  Jugar", () -> dev.peanuts.ui.Library.playLatestReady(this));
-        styleTpoyPlayButton(playReady, false);
-        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(() -> styleTpoyPlayButton(playReady, true)));
-
         Ondevice.attach(this, content, content.getChildCount());
         // TPOY-FEx: keep the engine's game model alive for Build, but do not show the original Games library.
         gameBox = new LinearLayout(this);
@@ -71,19 +67,6 @@ new_home = """    private void buildHome(LinearLayout content) {
         gameBox.setVisibility(View.GONE);
         content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
         refresh();
-        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(() -> styleTpoyPlayButton(playReady, true)));
-        if (dev.peanuts.ui.Library.hasTPOYReadyGame()) styleTpoyPlayButton(playReady, true);
-    }
-
-    private void styleTpoyPlayButton(Button button, boolean ready) {
-        button.setEnabled(ready);
-        button.setAlpha(1f);
-        button.setTextColor(ready ? android.graphics.Color.WHITE : 0xFF777777);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(ready ? 0xFF171717 : 0xFFF1F1F1);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), ready ? 0xFF171717 : 0xFF999999);
-        button.setBackground(bg);
     }
 
     private Button homeAction(LinearLayout content, String label, Runnable action) {
@@ -272,6 +255,7 @@ replace_once(main,
     }""",
     """    private void addWithoutAccess() {
         android.app.AlertDialog dialog = new dev.peanuts.ui.Sheet(this)
+                .setTitle(null)
                 .setAdapter(new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1,
                         new String[] {"Folder", ".nup"}) {
                     @Override public android.view.View getView(int position, android.view.View convertView, android.view.ViewGroup parent) {
