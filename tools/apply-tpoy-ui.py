@@ -162,6 +162,24 @@ insert_once(library,
     """    private static final String TPOY_PREFS = "tpoy_fex_launcher";
     private static final String TPOY_LAST_READY_ID = "last_ready_title_id";
     private static Runnable tpoyBuildReadyListener;
+    private static String tpoyPendingAutoLaunchId;
+    private static void queueTPOYAutoLaunch(Activity activity, String titleId) {
+        if (activity == null || titleId == null || titleId.isEmpty()) return;
+        tpoyPendingAutoLaunchId = titleId;
+        Library l = current;
+        if (l != null && l.a == activity && !l.scanning) l.autoLaunchTPOYReady();
+    }
+    private void autoLaunchTPOYReady() {
+        String id = tpoyPendingAutoLaunchId;
+        if (id == null || current != this || !inFront) return;
+        for (Row r : rows()) {
+            if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {
+                tpoyPendingAutoLaunchId = null;
+                play(r);
+                return;
+            }
+        }
+    }
     private static void saveTPOYReady(Context context, String titleId) {
         if (context != null && titleId != null && !titleId.isEmpty())
             context.getSharedPreferences(TPOY_PREFS, Context.MODE_PRIVATE).edit().putString(TPOY_LAST_READY_ID, titleId).apply();
@@ -213,6 +231,7 @@ replace_once(library,
     "            pushBuild();\n        }\n    }; }",
     """            if (ok) {
                 saveTPOYReady(a, b.titleId);
+                queueTPOYAutoLaunch(a, b.titleId);
                 if (tpoyBuildReadyListener != null) tpoyBuildReadyListener.run();
             }
             pushBuild();
@@ -441,6 +460,6 @@ replace_once(prepare_dialog,
 
 replace_once(library,
     "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)",
-    "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)\\n                notifyTPOYReadyIfAvailable();")
+    "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)\\n                notifyTPOYReadyIfAvailable();\\n                autoLaunchTPOYReady();")
 
 print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
