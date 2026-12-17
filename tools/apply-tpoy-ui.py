@@ -108,6 +108,48 @@ replace_once(side, "    private static final int FOCUS = 0xFFFFD54F;", "    priv
 replace_once(side, "            t.setTextColor(on ? 0xFF000000 : 0xFFE8EAED);", "            t.setTextColor(0xFFFFFFFF); // TPOY-FEx white labels")
 replace_once(side, "            t.setBackgroundColor(on ? FOCUS : 0);", "            t.setBackgroundColor(0x00000000); // TPOY-FEx minimal black tabs")
 replace_once(side, "        x.setTextColor(0xFFE8EAED);", "        x.setTextColor(0xFFFFFFFF); // TPOY-FEx white close label")
+driver_activity = "android/app/src/main/java/dev/peanuts/ui/DriverActivity.java"
+replace_once(driver_activity,
+    """        PUi.add(content, PUi.section(this, "Add a driver"), PUi.SECTION_GAP);
+        String family = DriverMatch.family(gpu);
+        if (gpu != null) PUi.add(content, PUi.small(this, "This phone's GPU is " + gpu + ". "
+                + (family == null ? "Check each release's supported GPUs."
+                : family.equals(DriverMatch.MALI) ? MaliDriver.hint()
+                : "Look for drivers made for Adreno " + family + ".")), 8);
+        LinearLayout sources = PUi.add(content, PUi.listCard(this), 8);
+        String[][] all = new String[0][];
+        try { all = DriverPort.sources(); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver sources: " + e); }
+        View focus = null;
+        for (String[] s : all) {
+            String about = ABOUT.get(s[0]);
+            LinearLayout r = row(s[1], (about != null ? about + "\\n" : "") + "github.com/" + s[0], v -> openSource(s));
+            r.addView(chevron());
+            sources.addView(r);
+            if (s[0].equals(focusSource)) focus = r;
+        }
+
+        PUi.add(content, PUi.section(this, "From a file"), PUi.SECTION_GAP);
+        LinearLayout files = PUi.add(content, PUi.listCard(this), 8);
+        List<File> zips = new ArrayList<>();
+        try { zips = DriverPort.zips(this); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver zips: " + e); }
+        for (File z : zips) {
+            LinearLayout r = row(z.getName(), "In the app's driver folder.", null);
+            Button b = PUi.button(this, "Install", PUi.Kind.TONAL, v -> installFile(z.getName(), () -> DriverPort.install(this, z)));
+            b.setEnabled(!installing);
+            r.addView(b);
+            files.addView(r);
+        }
+        LinearLayout pick = row("Pick a zip file", "A driver zip with its meta.json, from anywhere on the phone.", v -> pickZip());
+        pick.addView(chevron());
+        files.addView(pick);""",
+    """        // TPOY-FEx: import only the user's own driver; no online repositories or bundled catalog.
+        PUi.add(content, PUi.section(this, "Import your driver"), PUi.SECTION_GAP);
+        if (gpu != null) PUi.add(content, PUi.small(this, "This phone uses " + gpu + ". Choose a driver ZIP compatible with this GPU."), 8);
+        LinearLayout files = PUi.add(content, PUi.listCard(this), 8);
+        LinearLayout pick = row("Select driver ZIP", "Browse Downloads or any folder on this phone.", v -> pickZip());
+        pick.addView(chevron());
+        files.addView(pick);""")
+
 setup_page = "android/app/src/main/java/dev/peanuts/ui/SetupPage.java"
 replace_once(setup_page,
     "    static boolean needed(Activity a) {",
