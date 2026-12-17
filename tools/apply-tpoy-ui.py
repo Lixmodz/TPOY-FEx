@@ -894,6 +894,22 @@ replace_once(pack_service,
     '            b.setContentTitle((running ? "Building " + name : waiting ? "Waiting to build " + name : state.equals("failed") ? "Building " + name + " stopped" : "Paused: " + name) + sim);',
     '            b.setContentTitle("");')
 replace_once(pack_service,
+    '        if (j == null) return b.setContentTitle("Building " + name + sim).setContentText("Starting…").build();',
+    '        if (j == null) return b.setContentTitle("").setContentText("").setProgress(100, 0, true).build();')
+replace_once(pack_service,
+    '        if ((checking || checkRunning) && j == job) return b.setContentTitle("Checking " + name + "\'s shaders").setContentText(dev.peanuts.build.ReuseCheck.NOTE).setOngoing(true).build();',
+    '        if ((checking || checkRunning) && j == job) return b.setContentTitle("").setContentText("").setProgress(100, 0, true).setOngoing(true).build();')
+replace_once(pack_service,
+    '            if (again) b.addAction(goOnAction).addAction(pauseAction);\n            else { b.addAction(pauseAction); if (goOnAction != null) b.addAction(goOnAction); }',
+    '            // TPOY-FEx: no text action buttons in the progress notification.')
+replace_once(pack_service,
+    '            b.setContentText("").setSubText(pct + " %").setOngoing(true).addAction(pauseAction);',
+    '            b.setContentText("").setSubText(pct + " %").setOngoing(true);')
+replace_once(pack_service,
+    '            b.addAction(new Notification.Action.Builder(null, state.equals("failed") ? "Retry" : "Resume",\n                    PendingIntent.getForegroundService(this, 2, resume, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());',
+    '            // TPOY-FEx: resume and retry remain available inside the app, not as notification text.')
+
+replace_once(pack_service,
     '            b.setContentText(j.stepText() + j.quietText()).setSubText("Step " + (i + 1) + " of " + Job.STEPS.length + ", " + pct + " %").setOngoing(true).addAction(pauseAction);',
     '            b.setContentText("").setSubText(pct + " %").setOngoing(true).addAction(pauseAction);')
 replace_once(pack_service,
