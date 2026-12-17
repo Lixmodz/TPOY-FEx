@@ -103,6 +103,11 @@ replace_once(side, "    private static final int FOCUS = 0xFFFFD54F;", "    priv
 replace_once(side, "            t.setTextColor(on ? 0xFF000000 : 0xFFE8EAED);", "            t.setTextColor(0xFFFFFFFF); // TPOY-FEx white labels")
 replace_once(side, "            t.setBackgroundColor(on ? FOCUS : 0);", "            t.setBackgroundColor(0x00000000); // TPOY-FEx minimal black tabs")
 replace_once(side, "        x.setTextColor(0xFFE8EAED);", "        x.setTextColor(0xFFFFFFFF); // TPOY-FEx white close label")
+setup_page = "android/app/src/main/java/dev/peanuts/ui/SetupPage.java"
+replace_once(setup_page,
+    "    static boolean needed(Activity a) {",
+    "    static boolean needed(Activity a) {\\n        // TPOY-FEx: bypass Peanuts Native first-run wizard; launch straight into the custom home.\\n        PeanutsPrefs.setupDone(a, true);\\n        return false;\\n    }\\n\\n    private static boolean legacyNeeded(Activity a) {")
+
 game = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
 replace_once(game, "        controls.openSettings = panel::open;", "        controls.openSettings = () -> {}; // TPOY-FEx: in-game swipe menus disabled")
 replace_once(game, "        controls.onHome = () -> InGamePanel.toggle(this, false);   // the on-screen Home: the game menu, as a controller's Home opens it", "        controls.onHome = () -> {}; // TPOY-FEx: no in-game menu")
