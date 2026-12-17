@@ -210,11 +210,20 @@ replace_once(main,
     }""",
     """    private void addWithoutAccess() {
         android.app.AlertDialog dialog = new dev.peanuts.ui.Sheet(this).setTitle("Add game")
-                .setItems(new String[] {"Archivo .nsp", "Carpeta .nup"}, (d, w) -> {
+                .setAdapter(new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1,
+                        new String[] {"Archivo .nsp", "Carpeta .nup"}) {
+                    @Override public android.view.View getView(int position, android.view.View convertView, android.view.ViewGroup parent) {
+                        android.widget.TextView item = (android.widget.TextView) super.getView(position, convertView, parent);
+                        item.setTextColor(android.graphics.Color.BLACK);
+                        item.setBackgroundColor(android.graphics.Color.WHITE);
+                        item.setPadding(48, 32, 32, 32);
+                        return item;
+                    }
+                }, (d, w) -> {
                     if (w == 0) pickNupHere();
                     else if (w == 1) { dev.peanuts.ui.Toasts.makeText(this, "Pick your dump folder", Toast.LENGTH_LONG).show(); GameCopy.pickTree(this); }
                 })
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton("Cancelar", null).show();
         // TPOY-FEx: white compact picker with only the two requested options.
         android.view.Window window = dialog.getWindow();
         if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
