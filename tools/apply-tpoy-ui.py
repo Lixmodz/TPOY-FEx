@@ -1115,6 +1115,9 @@ replace_once(hud,
     "            int col = lv == 2 ? RED : lv == 1 ? dev.peanuts.ingame.Look.BAD : dev.peanuts.ingame.Look.YELLOW;",
     "            int col = 0xFF00C853;")
 replace_once(hud,
+    '            s.setSpan(new ChipSpan(col), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);',
+    '            // TPOY-FEx: no colored chip background behind FPS text.')
+replace_once(hud,
     """                put(d, (lv > 0 && !Float.isNaN(batTemp) ? String.format(Locale.ROOT, "%.0f° ", batTemp) : "") + batLevel + "%" + FrameStats.powerText(w, charging), secondary(lv), SECONDARY_SIZE, false);""",
     """                put(d, Float.isNaN(batTemp) ? "--°" : String.format(Locale.ROOT, "%.0f°", batTemp), 0xFF00C853, SECONDARY_SIZE, false);""")
 
