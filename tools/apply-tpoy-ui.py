@@ -1,59 +1,122 @@
 #!/usr/bin/env python3
-"""Apply the first TPOY-FEx UI customizations to the pinned Peanuts Native checkout.
-
-This is deliberately a small, fail-closed patch: it changes only app-update startup
-and the quick-panel palette. Runtime, game scanning, keys, firmware, and pack logic
-remain upstream and untouched.
-"""
+"""Apply TPOY-FEx launcher and quick-panel branding to the pinned Peanuts Native source."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "engine" / "peanuts-native"
 
 def replace_once(path: str, old: str, new: str) -> None:
-    target = ROOT / path
-    text = target.read_text(encoding="utf-8")
-    count = text.count(old)
-    if count != 1:
-        raise SystemExit(f"Expected exactly one match in {path}, found {count}: {old!r}")
-    target.write_text(text.replace(old, new, 1), encoding="utf-8")
+    p = ROOT / path
+    s = p.read_text(encoding="utf-8")
+    n = s.count(old)
+    if n != 1:
+        raise SystemExit(f"Expected exactly one match in {path}, found {n}: {old!r}")
+    p.write_text(s.replace(old, new, 1), encoding="utf-8")
 
-# No automatic GitHub release check or update prompt when the launcher opens.
-replace_once(
-    "android/app/src/main/java/dev/nxnative/android/MainActivity.java",
-    "        Updater.onStart(this);",
-    "        // TPOY-FEx: automatic GitHub release checks are disabled.",
-)
+def insert_once(path: str, anchor: str, addition: str) -> None:
+    p = ROOT / path
+    s = p.read_text(encoding="utf-8")
+    if s.count(anchor) != 1:
+        raise SystemExit(f"Expected exactly one insertion anchor in {path}: {anchor!r}")
+    p.write_text(s.replace(anchor, addition + anchor, 1), encoding="utf-8")
 
-# Start the retained right-side in-game panel in a pure black palette.
-replace_once(
-    "android/app/src/main/java/dev/nxnative/android/SidePanel.java",
-    "        sh.setBackgroundColor(0xF0202124);",
-    "        sh.setBackgroundColor(0xFF000000); // TPOY-FEx black panel",
-)
-replace_once(
-    "android/app/src/main/java/dev/nxnative/android/SidePanel.java",
-    "        tabs.setBackgroundColor(0xFF2D2E31);",
-    "        tabs.setBackgroundColor(0xFF000000); // TPOY-FEx black tab strip",
-)
-replace_once(
-    "android/app/src/main/java/dev/nxnative/android/SidePanel.java",
-    "    private static final int FOCUS = 0xFFFFD54F;   // the tab bar's selected tab and the focus frame: a banana yellow, dark text on it",
-    "    private static final int FOCUS = 0xFFFFFFFF; // TPOY-FEx white focus",
-)
-replace_once(
-    "android/app/src/main/java/dev/nxnative/android/SidePanel.java",
-    "            t.setTextColor(on ? 0xFF000000 : 0xFFE8EAED);",
-    "            t.setTextColor(0xFFFFFFFF); // TPOY-FEx white labels",
-)
-replace_once(
-    "android/app/src/main/java/dev/nxnative/android/SidePanel.java",
-    "            t.setBackgroundColor(on ? FOCUS : 0);",
-    "            t.setBackgroundColor(0x00000000); // TPOY-FEx minimal black tabs",
-)
-replace_once(
-    "android/app/src/main/java/dev/nxnative/android/SidePanel.java",
-    "        x.setTextColor(0xFFE8EAED);",
-    "        x.setTextColor(0xFFFFFFFF); // TPOY-FEx white close label",
-)
+main = "android/app/src/main/java/dev/nxnative/android/MainActivity.java"
+side = "android/app/src/main/java/dev/nxnative/android/SidePanel.java"
+lib_settings = "android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java"
+library = "android/app/src/main/java/dev/peanuts/ui/Library.java"
+strings = "android/app/src/main/res/values/strings.xml"
 
-print("Applied TPOY-FEx startup and in-game panel branding patches.")
+# Keep the upstream runtime and its pickers, but replace the launcher landing page.
+replace_once(main, "        bananas.stopWhenIdle();   // Home stops drawing while nobody uses it (dev.peanuts.ui.Ambient)",
+             "        bananas.stopWhenIdle();   // TPOY-FEx keeps the upstream view object but hides its decorative background.\n        frame.setBackgroundColor(android.graphics.Color.WHITE);\n        bananas.setVisibility(View.GONE);")
+old_home = """    private void buildHome(LinearLayout content) {
+        overlayRow = null;
+        // PEANUTS begin: one bar at the top right (dev.peanuts.ui.HomeBar): the library's Find, Sort, View and Build all and the app's update
+        // (dev.peanuts.ui.Library.headerTools; on a phone held upright the library's are the dock's), then FAQ and Settings. Screens off is on the Builds page, where builds are
+        LinearLayout trailing = dev.peanuts.ui.Library.headerTools(this);
+        headerButtons(trailing);
+        // PEANUTS end
+        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 44), "Peanuts Native", Prefs.buildId(), trailing)));   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // PEANUTS: rebrand; homeHeader: the build line is no focus stop
+        dev.peanuts.ui.BottomScreen.home(this, () -> page(true));   // PEANUTS: bottom screen (dev.peanuts.ui.BottomScreen)
+        Ondevice.attach(this, content, content.getChildCount());   // a game being prepared and its progress (hidden when there is none)
+        fixGap(content, Ui.GAP);
+        gameBox = new LinearLayout(this);
+        gameBox.setOrientation(LinearLayout.VERTICAL);
+        Ui.add(content, gameBox, 16);
+        refresh();
+    }"""
+new_home = """    private void buildHome(LinearLayout content) {
+        overlayRow = null;
+        content.setBackgroundColor(android.graphics.Color.WHITE);
+        content.setPadding(dp(18), dp(24), dp(18), dp(24));
+        TextView brand = new TextView(this);
+        brand.setText("TPOY-FEx");
+        brand.setTextColor(0xFF111111);
+        brand.setTextSize(28);
+        brand.setTypeface(null, android.graphics.Typeface.BOLD);
+        brand.setGravity(Gravity.CENTER);
+        Ui.add(content, brand, 8);
+
+        homeAction(content, "ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
+        homeAction(content, "Driver", () -> dev.peanuts.ui.DriverActivity.open(this));
+        homeAction(content, "Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
+        homeAction(content, "Game", this::addGame);
+        homeAction(content, "Build", () -> dev.peanuts.ui.Library.buildAllFromLauncher(this));
+
+        Ondevice.attach(this, content, content.getChildCount());
+        TextView gamesTitle = new TextView(this);
+        gamesTitle.setText("Games");
+        gamesTitle.setTextColor(0xFF111111);
+        gamesTitle.setTextSize(19);
+        gamesTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        Ui.add(content, gamesTitle, 22);
+        gameBox = new LinearLayout(this);
+        gameBox.setOrientation(LinearLayout.VERTICAL);
+        Ui.add(content, gameBox, 10);
+        refresh();
+    }
+
+    private void homeAction(LinearLayout content, String label, Runnable action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextAllCaps(false);
+        b.setTextColor(0xFF111111);
+        b.setTextSize(16);
+        b.setTypeface(null, android.graphics.Typeface.BOLD);
+        b.setMinHeight(dp(54));
+        b.setPadding(dp(18), dp(10), dp(18), dp(10));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFFFFFFFF);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), 0xFF222222);
+        b.setBackground(bg);
+        b.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(9);
+        content.addView(b, lp);
+    }"""
+replace_once(main, old_home, new_home)
+
+# Expose the existing upstream firmware picker and Build-all queue; do not duplicate their logic.
+insert_once(lib_settings,
+            "    static void pickFirmwareSource(Activity a) {",
+            "    public static void pickFirmware(Activity a) { pickFirmwareSource(a); }\n\n")
+insert_once(library,
+            "    static void buildAll(Activity a) {",
+            "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
+
+# Remove the automatic GitHub update popup at launcher startup.
+replace_once(main, "        Updater.onStart(this);",
+             "        // TPOY-FEx: automatic GitHub release checks are disabled.")
+
+# TPOY-FEx black in-game panel with white labels (Phase 1).
+replace_once(side, "        sh.setBackgroundColor(0xF0202124);", "        sh.setBackgroundColor(0xFF000000); // TPOY-FEx black panel")
+replace_once(side, "        tabs.setBackgroundColor(0xFF2D2E31);", "        tabs.setBackgroundColor(0xFF000000); // TPOY-FEx black tab strip")
+replace_once(side, "    private static final int FOCUS = 0xFFFFD54F;", "    private static final int FOCUS = 0xFFFFFFFF; // TPOY-FEx white focus")
+replace_once(side, "            t.setTextColor(on ? 0xFF000000 : 0xFFE8EAED);", "            t.setTextColor(0xFFFFFFFF); // TPOY-FEx white labels")
+replace_once(side, "            t.setBackgroundColor(on ? FOCUS : 0);", "            t.setBackgroundColor(0x00000000); // TPOY-FEx minimal black tabs")
+replace_once(side, "        x.setTextColor(0xFFE8EAED);", "        x.setTextColor(0xFFFFFFFF); // TPOY-FEx white close label")
+
+# Launcher label shown by Android.
+replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">TPOY-FEx</string>')
+
+print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
