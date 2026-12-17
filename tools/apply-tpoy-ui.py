@@ -174,7 +174,7 @@ insert_once(library,
         if (l == null) return false;
         String id = savedTPOYReady(l.a);
         if (id == null) return false;
-        for (Row r : l.rows()) if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) return true;
+        for (Row r : l.rows()) if (id.equalsIgnoreCase(r.id()) && r.status() == READY) return true;
         return false;
     }
     private static void notifyTPOYReadyIfAvailable() {
@@ -211,7 +211,10 @@ replace_once(library,
     "                if (inFront) Haptics.play(anchor(), Haptics.Word.DONE); popReady = b.titleId; popReadyAt = android.os.SystemClock.uptimeMillis();")
 replace_once(library,
     "            pushBuild();\n        }\n    }; }",
-    """            if (ok) saveTPOYReady(a, b.titleId);
+    """            if (ok) {
+                saveTPOYReady(a, b.titleId);
+                if (tpoyBuildReadyListener != null) tpoyBuildReadyListener.run();
+            }
             pushBuild();
         }
     }; }""")
