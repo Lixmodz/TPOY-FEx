@@ -1180,12 +1180,9 @@ touch_controls = "android/app/src/main/java/dev/nxnative/android/TouchControls.j
 replace_once(touch_controls,
     '        editor = new EditorModel(start(), prefs().getBoolean("grid", ControllerSettings.GRID));',
     '        editor = new EditorModel(start(), false);\n        editor.grid = false;')
-replace_once(touch_controls,
-    '    private static final String[] TOOL = {"This game", "Undo", "Grid", "Buttons", "Colors", "Top", "Centre", "Bottom", "Reset", "Done"};',
-    '    private static final String[] TOOL = {"", "", "", "", "", "", "", "", "", "Listo"};')
-replace_once(touch_controls,
-    '    private static final String[] BAR = {"−", "+", "Hide", "Reset", "Cancel", "OK", "Mode", "Look"};',
-    '    private static final String[] BAR = {"−", "+", "", "", "", "", "", ""};')
+# TOOL and BAR are already translated by the earlier line-based editor localization.
+# Do not replace their upstream English declarations a second time; keep the
+# localized TOOL labels and the compact +/- sizing bar.
 
 # No two-finger pinch resizing: size changes only with the visible − / + controls.
 replace_once(touch_controls,
