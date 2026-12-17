@@ -82,7 +82,6 @@ new_home = """    private void buildHome(LinearLayout content) {
         refresh();
     }"""
 replace_once(main, old_home, new_home)
-replace_once(main, '        brand.setText("TPOY-FEx");', '        brand.setText("Tpoy-Fex");')
 replace_once(lib_settings,
     """        Sheet.Body box = new Sheet.Body(a);
         AlertDialog[] d = new AlertDialog[1];
