@@ -80,7 +80,6 @@ new_home = """    private void buildHome(LinearLayout content) {
         homeAction(content, "Driver", () -> dev.peanuts.ui.DriverActivity.open(this));
         homeAction(content, "Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
         homeAction(content, "Game", this::addGame);
-        homeAction(content, "-------", () -> dev.peanuts.ui.Library.buildAllFromLauncher(this));
 
         // TPOY-FEx: a single Jugar button replaces the old image/title game card.
         tpoyPlayButton = new Button(this);
@@ -835,7 +834,7 @@ replace_once(hud,
 hud_settings = "android/app/src/main/java/dev/peanuts/overlay/HudSettings.java"
 replace_once(hud_settings,
     'static final String[] PILL_MINIMAL = {"fps"};',
-    'static final String[] PILL_MINIMAL = {"fps", "soc"};')
+    'static final String[] PILL_MINIMAL = {"fps", "battery"};')
 
 
 # TPOY-FEx: replace the branded game-start cover with a plain black screen.
