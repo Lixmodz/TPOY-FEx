@@ -1082,3 +1082,19 @@ insert_once(game_activity,
         });
         // The original root.addView(panel, ...) anchor remains after this insertion.
         """)
+
+# TPOY-FEx: simplify the All files access prompt to its two Spanish actions.
+replace_once(main,
+    """    boolean needAccess() {
+        if (Environment.isExternalStorageManager()) return false;
+        new dev.peanuts.ui.Sheet(this).setTitle("Allow file access").setMessage("The app needs All files access to read your game dump. Allow it, then come back.")
+                .setPositiveButton("Open settings", (d, w) -> openAccessSettings()).setNegativeButton("Cancel", null).show();
+        return true;
+    }""",
+    """    boolean needAccess() {
+        if (Environment.isExternalStorageManager()) return false;
+        new dev.peanuts.ui.Sheet(this).setTitle(null)
+                .setPositiveButton("Abrir ajustes", (d, w) -> openAccessSettings())
+                .setNegativeButton("Más tarde", null).show();
+        return true;
+    }""")
