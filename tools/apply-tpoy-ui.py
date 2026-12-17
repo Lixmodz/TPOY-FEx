@@ -194,6 +194,43 @@ replace_once(library,
         HomeDock d = HomeDock.of(f);
         if (d != null) d.shown(false);
     }""")
+replace_once(main,
+    """    private void addWithoutAccess() {
+        new dev.peanuts.ui.Sheet(this).setTitle("Add game: your dump is…")
+                .setItems(new String[] {"A .nup or .nsp file (used where it is)", "A dump folder (copied into the app: a folder needs All files access to be read where it is)",
+                        "Allow All files access"}, (d, w) -> {
+                    if (w == 0) pickNupHere();
+                    else if (w == 1) { dev.peanuts.ui.Toasts.makeText(this, "Pick your dump folder (with base/, and updates/ if any)", Toast.LENGTH_LONG).show(); GameCopy.pickTree(this); }
+                    else openAccessSettings();
+                })
+                .setNegativeButton("Cancel", null).show();
+    }""",
+    """    private void addWithoutAccess() {
+        android.app.AlertDialog dialog = new dev.peanuts.ui.Sheet(this).setTitle("Add game")
+                .setItems(new String[] {"Archivo .nsp", "Carpeta .nup"}, (d, w) -> {
+                    if (w == 0) pickNupHere();
+                    else if (w == 1) { dev.peanuts.ui.Toasts.makeText(this, "Pick your dump folder", Toast.LENGTH_LONG).show(); GameCopy.pickTree(this); }
+                })
+                .setNegativeButton("Cancel", null).show();
+        // TPOY-FEx: white compact picker with only the two requested options.
+        android.view.Window window = dialog.getWindow();
+        if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
+        styleTpoyChoice(dialog.getWindow() == null ? null : dialog.getWindow().getDecorView());
+        for (int which : new int[] {android.app.AlertDialog.BUTTON_NEGATIVE, android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button button = dialog.getButton(which);
+            if (button != null) button.setTextColor(android.graphics.Color.BLACK);
+        }
+    }
+
+    private void styleTpoyChoice(android.view.View view) {
+        if (view == null) return;
+        view.setBackgroundColor(android.graphics.Color.WHITE);
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(android.graphics.Color.BLACK);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleTpoyChoice(group.getChildAt(i));
+        }
+    }""")
 replace_once(main, "        Updater.onStart(this);", "        // TPOY-FEx: automatic GitHub release checks are disabled.")
 replace_once(side, "        sh.setBackgroundColor(0xF0202124);", "        sh.setBackgroundColor(0xFF000000); // TPOY-FEx black panel")
 replace_once(side, "        tabs.setBackgroundColor(0xFF2D2E31);", "        tabs.setBackgroundColor(0xFF000000); // TPOY-FEx black tab strip")
