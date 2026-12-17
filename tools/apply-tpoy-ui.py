@@ -1111,9 +1111,7 @@ replace_once(hud,
             view.setBackground(bg);
         }""",
     """        view.setBackgroundColor(android.graphics.Color.TRANSPARENT);""")
-replace_once(hud,
-    "            int col = lv == 2 ? RED : lv == 1 ? dev.peanuts.ingame.Look.BAD : dev.peanuts.ingame.Look.YELLOW;",
-    "            int col = 0xFF00C853;")
+# FPS text color is already set to green by the earlier TPOY-FEx patch above.
 replace_once(hud,
     '            s.setSpan(new ChipSpan(col), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);',
     '            // TPOY-FEx: no colored chip background behind FPS text.')
