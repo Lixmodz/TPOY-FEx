@@ -12,6 +12,15 @@ def replace_once(path: str, old: str, new: str) -> None:
         raise SystemExit(f"Expected exactly one match in {path}, found {n}: {old!r}")
     p.write_text(s.replace(old, new, 1), encoding="utf-8")
 
+def replace_line_containing(path: str, needle: str, replacement: str) -> None:
+    p = ROOT / path
+    lines = p.read_text(encoding="utf-8").splitlines()
+    hits = [i for i, line in enumerate(lines) if needle in line]
+    if len(hits) != 1:
+        raise SystemExit(f"Expected one line containing {needle!r} in {path}, found {len(hits)}")
+    lines[hits[0]] = replacement
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
 def insert_once(path: str, anchor: str, addition: str) -> None:
     p = ROOT / path
     s = p.read_text(encoding="utf-8")
@@ -892,9 +901,9 @@ replace_once(controls_painter,
 
 # TPOY-FEx: progress notifications show only the progress bar and percentage; keep their actions.
 pack_service = "android/app/src/ondevice/java/dev/nxnative/android/PackService.java"
-replace_once(pack_service,
-    '            b.setContentTitle((running ? "Building " + name : waiting ? "Waiting to build " + name : state.equals("failed") ? "Building " + name + " stopped" : "Paused: " + name) + sim);',
-    '            b.setContentTitle("");')
+replace_line_containing(pack_service,
+    'b.setContentTitle((running ? "Building " + name',
+    '        b.setContentTitle("");')
 replace_once(pack_service,
     '        if (j == null) return b.setContentTitle("Building " + name + sim).setContentText("Starting…").build();',
     '        if (j == null) return b.setContentTitle("").setContentText("").setProgress(100, 0, true).build();')
