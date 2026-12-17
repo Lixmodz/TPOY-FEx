@@ -832,7 +832,7 @@ insert_once(main,
 exit_watch = "android/app/src/main/java/dev/nxnative/android/ExitWatch.java"
 replace_once(exit_watch,
     "                showing = b.show();",
-    """                // TPOY-FEx: keep the exit record and logs, but do not interrupt Home with a crash notice.
+    """                // TPOY-FEx: retain exit diagnostics without showing the interruption dialog.
                 shown(a);""")
 
 replace_once(main,
@@ -850,17 +850,18 @@ replace_once(main,
             return;
         }
         // A known bad build (KnownDrivers) on this GPU: asked at each start, the player decides""",
-    """        // TPOY-FEx: skip the Turnip recommendation dialog; launch with the driver's current selection.
+    """        // TPOY-FEx: bypass the Turnip recommendation; use the current driver selection.
         // A known bad build (KnownDrivers) on this GPU: asked at each start, the player decides""")
 
-const hud = "android/app/src/main/java/dev/peanuts/overlay/Hud.java"
-replace_once(hud, 'static String style(SharedPreferences p) { return p.getString(STYLE, "table"); }',
-                  'static String style(SharedPreferences p) { return p.getString(STYLE, "pill"); }')
-replace_once(hud, 'static String preset(SharedPreferences p) { return p.getString(PRESET, "pill".equals(style(p)) ? "normal" : HudSettings.DEFAULT_PRESET); }',
-                  'static String preset(SharedPreferences p) { return p.getString(PRESET, "minimal"); }')
-replace_once(hud, '(lv > 0 && !Float.isNaN(batTemp) ? String.format(Locale.ROOT, "%.0f° ", batTemp) : "") + batLevel + "%"',
-                  '(!Float.isNaN(batTemp) ? String.format(Locale.ROOT, "%.0f° ", batTemp) : "") + batLevel + "%"')
+hud = "android/app/src/main/java/dev/peanuts/overlay/Hud.java"
+replace_once(hud,
+    'static String style(SharedPreferences p) { return p.getString(STYLE, "table"); }',
+    'static String style(SharedPreferences p) { return p.getString(STYLE, "pill"); }')
+replace_once(hud,
+    'static String preset(SharedPreferences p) { return p.getString(PRESET, "pill".equals(style(p)) ? "normal" : HudSettings.DEFAULT_PRESET); }',
+    'static String preset(SharedPreferences p) { return p.getString(PRESET, "minimal"); }')
 
-const hudSettings = "android/app/src/main/java/dev/peanuts/overlay/HudSettings.java"
-replace_once(hudSettings, 'static final String DEFAULT_PRESET = "full";', 'static final String DEFAULT_PRESET = "minimal";')
-replace_once(hudSettings, 'static final String[] PILL_MINIMAL = {"fps"};', 'static final String[] PILL_MINIMAL = {"fps", "battery"};')
+hud_settings = "android/app/src/main/java/dev/peanuts/overlay/HudSettings.java"
+replace_once(hud_settings,
+    'static final String[] PILL_MINIMAL = {"fps"};',
+    'static final String[] PILL_MINIMAL = {"fps", "battery"};')
