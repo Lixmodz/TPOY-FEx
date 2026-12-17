@@ -1228,7 +1228,7 @@ replace_region(touch_controls,
     }""")
 
 replace_region(touch_controls,
-    "    private void drawBar(Canvas c, float u) {",
+    "    private float drawBar(Canvas c, float u) {",
     "    // ---- Settings: opacity, size and the haptic tick, kept in the app's preferences ----",
     """    private float drawBar(Canvas c, float u) {
         int w = getWidth(), h = getHeight();
@@ -1282,7 +1282,7 @@ replace_once(touch_controls,
         } else if (sample != null) {""")
 
 # Controller palette: graphite controls, subtle dark edge, white lettering, blue-violet pressed feedback.
-const controlsPainter = "android/app/src/main/java/dev/nxnative/android/ControlsPainter.java";
+controls_painter = "android/app/src/main/java/dev/nxnative/android/ControlsPainter.java"
 replace_once(controlsPainter,
     '    private float fillA(int rgb) { return Math.min(1, (rgb == Colors.NONE ? 0.8f : 1.25f) * opacity); }',
     '    private float fillA(int rgb) { return Math.min(0.96f, 0.96f * opacity); }')
