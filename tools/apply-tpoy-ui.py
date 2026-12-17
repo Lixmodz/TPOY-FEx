@@ -90,6 +90,54 @@ new_home = """    private void buildHome(LinearLayout content) {
         content.addView(b, lp);
     }"""
 replace_once(main, old_home, new_home)
+replace_once(lib_settings,
+    """        Sheet.Body box = new Sheet.Body(a);
+        AlertDialog[] d = new AlertDialog[1];
+        box.text("Pick the folder your firmware is extracted into, or a firmware .zip (its NCA files flat inside, stored or deflated).");
+        box.text(KEYS_FIRMWARE_GUIDANCE);
+        box.row(new PUi.Setting(a, "📁", "Folder", v -> { d[0].dismiss(); pickFolder(a, REQ_FIRMWARE, "Pick your firmware folder"); }).chevron(a).view);
+        box.row(new PUi.Setting(a, "🗜️", "Zip file", v -> { d[0].dismiss(); pickFile(a, REQ_FIRMWARE_ZIP, "Pick your firmware zip", "application/zip"); }).chevron(a).view);
+        d[0] = PUi.sheet(a, "Firmware", box).setPositiveButton("Cancel", null).show();""",
+    """        Sheet.Body box = new Sheet.Body(a);
+        AlertDialog[] d = new AlertDialog[1];
+        // TPOY-FEx: compact choices only; preserve the original folder and ZIP pickers.
+        box.row(new PUi.Setting(a, "📁", "Folder", v -> { d[0].dismiss(); pickFolder(a, REQ_FIRMWARE, "Pick your firmware folder"); }).chevron(a).view);
+        box.row(new PUi.Setting(a, "🗜️", "Zip", v -> { d[0].dismiss(); pickFile(a, REQ_FIRMWARE_ZIP, "Pick your firmware zip", "application/zip"); }).chevron(a).view);
+        d[0] = PUi.sheet(a, "Firmware", box).setPositiveButton("Cancel", null).show();
+        styleTpoyFirmwareDialog(a, d[0]);""")
+insert_once(lib_settings,
+    "    static void pickFirmwareSource(Activity a) {",
+    """    private static void styleTpoyFirmwareDialog(Activity a, AlertDialog d) {
+        if (d == null) return;
+        android.view.Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
+            int width = a.getResources().getDisplayMetrics().widthPixels - (int)(a.getResources().getDisplayMetrics().density * 72);
+            w.setLayout(Math.max(240, width), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        android.view.View decor = d.getWindow() == null ? null : d.getWindow().getDecorView();
+        if (decor != null) styleTpoyFirmwareView(decor, a);
+        for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button b = d.getButton(which);
+            if (b != null) b.setTextColor(android.graphics.Color.BLACK);
+        }
+    }
+
+    private static void styleTpoyFirmwareView(android.view.View v, Activity a) {
+        v.setBackgroundColor(android.graphics.Color.WHITE);
+        if (v instanceof android.widget.TextView) {
+            android.widget.TextView t = (android.widget.TextView) v;
+            t.setTextColor(android.graphics.Color.BLACK);
+            if (t.getTextSize() > 18 * a.getResources().getDisplayMetrics().scaledDensity)
+                t.setTextSize(18);
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) styleTpoyFirmwareView(g.getChildAt(i), a);
+        }
+    }
+
+""")
 insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", "    public static void pickFirmware(Activity a) { pickFirmwareSource(a); }\n\n")
 insert_once(library, "    static void buildAll(Activity a) {", "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
 replace_once(library,
