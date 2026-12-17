@@ -830,3 +830,20 @@ replace_once(start_cover,
 replace_once(start_cover,
     "        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));",
     "        col.setVisibility(View.GONE);   // TPOY-FEx: hide game art, peanut mark and title; keep a full black cover.\n        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));")
+
+
+# TPOY-FEx: concise game-source labels and a fixed green FPS indicator.
+replace_once(main,
+    'new String[] {"A folder (with base/, and updates/ if any)", "A .nup file, or an NSP Box .nsp file"}',
+    'new String[] {"Carpeta", ".nup"}')
+
+hud = "android/app/src/main/java/dev/peanuts/overlay/Hud.java"
+replace_once(hud,
+    """            int col = lv == 2 ? RED : lv == 1 ? dev.peanuts.ingame.Look.BAD : dev.peanuts.ingame.Look.YELLOW;""",
+    """            int col = 0xFF00C853;   // TPOY-FEx: always green FPS indicator.""")
+replace_once(hud,
+    """            Row r = row(0, "FPS", !fresh ? "--" : rate[3] == 1 || rate[3] == 2 ? fmt("%.0f→%.0f", rate[0], rate[1]) : fmt("%.0f", rate[0]), -1, pace);
+            r.big = true;""",
+    """            Row r = row(0, "FPS", !fresh ? "--" : rate[3] == 1 || rate[3] == 2 ? fmt("%.0f→%.0f", rate[0], rate[1]) : fmt("%.0f", rate[0]), -1, pace);
+            r.color = 0xFF00C853;   // TPOY-FEx: always green FPS text.
+            r.big = true;""")
