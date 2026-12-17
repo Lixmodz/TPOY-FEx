@@ -883,12 +883,12 @@ replace_once(controls_painter,
 
 # TPOY-FEx: translate the native layout editor; its drag, pinch and per-control +/- sizing stay intact.
 touch_controls = "android/app/src/main/java/dev/nxnative/android/TouchControls.java"
-replace_once(touch_controls,
-    'private static final String[] TOOL = {"This game", "Undo", "Grid", "Buttons", "Colors", "Top", "Centre", "Bottom", "Reset", "Done"};',
-    'private static final String[] TOOL = {"Este juego", "Deshacer", "Cuadrícula", "Botones", "Colores", "Arriba", "Centro", "Abajo", "Restablecer", "Listo"};')
-replace_once(touch_controls,
-    'private static final String[] BAR = {"−", "+", "Hide", "Reset", "Cancel", "OK", "Mode", "Look"};',
-    'private static final String[] BAR = {"−", "+", "Ocultar", "Restablecer", "Cancelar", "Aceptar", "Modo", "Aspecto"};')
+replace_line_containing(touch_controls,
+    'private static final String[] TOOL =',
+    '    private static final String[] TOOL = {"Este juego", "Deshacer", "Cuadrícula", "Botones", "Colores", "Arriba", "Centro", "Abajo", "Restablecer", "Listo"};')
+replace_line_containing(touch_controls,
+    'private static final String[] BAR =',
+    '    private static final String[] BAR = {"−", "+", "Ocultar", "Restablecer", "Cancelar", "Aceptar", "Modo", "Aspecto"};')
 
 game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
 
