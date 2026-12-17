@@ -22,6 +22,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Apply TPOY-FEx interface customizations
+        run: python3 tools/apply-tpoy-ui.py
+
       - name: Verify pinned engine revision
         shell: bash
         run: |
