@@ -1003,11 +1003,11 @@ insert_once(game_activity,
         tpoyMenu.setTypeface(Typeface.DEFAULT_BOLD);
         tpoyMenu.setGravity(Gravity.CENTER);
         tpoyMenu.setClickable(true);
-        tpoyMenu.setBackground(new android.graphics.drawable.GradientDrawable() {
-            setColor(0xDD101010);
-            setCornerRadius(12 * getResources().getDisplayMetrics().density);
-            setStroke(Math.max(1, Math.round(getResources().getDisplayMetrics().density)), 0xFF00C853);
-        });
+        android.graphics.drawable.GradientDrawable tpoyMenuBg = new android.graphics.drawable.GradientDrawable();
+        tpoyMenuBg.setColor(0xDD101010);
+        tpoyMenuBg.setCornerRadius(12 * getResources().getDisplayMetrics().density);
+        tpoyMenuBg.setStroke(Math.max(1, Math.round(getResources().getDisplayMetrics().density)), 0xFF00C853);
+        tpoyMenu.setBackground(tpoyMenuBg);
         float tpoyDp = getResources().getDisplayMetrics().density;
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(Math.round(42 * tpoyDp), Math.round(42 * tpoyDp), Gravity.TOP | Gravity.LEFT);
         root.addView(tpoyMenu, tp);
