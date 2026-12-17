@@ -1,0 +1,3 @@
+[submodule "engine/peanuts-native"]
+	path = engine/peanuts-native
+	url = https://github.com/igawa6/peanuts-native.git
