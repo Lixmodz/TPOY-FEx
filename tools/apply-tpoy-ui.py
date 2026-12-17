@@ -61,8 +61,12 @@ new_home = """    private void buildHome(LinearLayout content) {
         homeAction(content, "Game", this::addGame);
         homeAction(content, "Build", () -> dev.peanuts.ui.Library.buildAllFromLauncher(this));
         Button playReady = homeAction(content, "Jugar", () -> dev.peanuts.ui.Library.playLatestReady(this));
-        playReady.setVisibility(View.GONE);
-        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(() -> playReady.setVisibility(View.VISIBLE)));
+        playReady.setEnabled(false);
+        playReady.setAlpha(0.55f);
+        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(() -> {
+            playReady.setEnabled(true);
+            playReady.setAlpha(1f);
+        }));
 
         Ondevice.attach(this, content, content.getChildCount());
         // TPOY-FEx: keep the engine's game model alive for Build, but do not show the original Games library.
@@ -71,6 +75,10 @@ new_home = """    private void buildHome(LinearLayout content) {
         gameBox.setVisibility(View.GONE);
         content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
         refresh();
+        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(() -> {
+            playReady.setEnabled(true);
+            playReady.setAlpha(1f);
+        }));
     }
 
     private Button homeAction(LinearLayout content, String label, Runnable action) {
@@ -168,7 +176,7 @@ insert_once(library,
 """)
 replace_once(library,
     "                if (inFront) { Haptics.play(anchor(), Haptics.Word.DONE); popReady = b.titleId; popReadyAt = android.os.SystemClock.uptimeMillis(); }",
-    "                if (inFront) Haptics.play(anchor(), Haptics.Word.DONE);")
+    "                if (inFront) Haptics.play(anchor(), Haptics.Word.DONE); popReady = b.titleId; popReadyAt = android.os.SystemClock.uptimeMillis();")
 replace_once(library,
     "            pushBuild();\n        }\n    }; }",
     """            if (ok && tpoyBuildReadyListener != null) tpoyBuildReadyListener.run();
