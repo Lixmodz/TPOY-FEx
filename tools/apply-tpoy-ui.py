@@ -167,8 +167,12 @@ insert_once(library,
         Library l = current;
         if (l == null) return false;
         String id = savedTPOYReady(l.a);
-        if (id == null) return false;
-        for (Row r : l.rows()) if (id.equalsIgnoreCase(r.id()) && r.status() == READY) return true;
+        for (Row r : l.rows()) {
+            if (r.status() != READY || r.game == null) continue;
+            if (id == null || id.equalsIgnoreCase(r.id())) return true;
+        }
+        // A game prepared by an earlier app build may not have a saved TPOY ID yet.
+        for (Row r : l.rows()) if (r.status() == READY && r.game != null) return true;
         return false;
     }
     private static void notifyTPOYReadyIfAvailable() {
@@ -185,12 +189,20 @@ insert_once(library,
             return;
         }
         String id = savedTPOYReady(a);
-        if (id == null) {
-            Toasts.makeText(a, "Todavía no hay un juego recopilado.", Toast.LENGTH_SHORT).show();
-            return;
+        List<Row> readyRows = l.rows();
+        if (id != null) {
+            for (Row r : readyRows) {
+                if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {
+                    l.play(r);
+                    return;
+                }
+            }
         }
-        for (Row r : l.rows()) {
-            if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {
+        // Fallback: let the button launch a game that was already prepared before TPOY-FEx stored its last-ready ID.
+        for (int i = readyRows.size() - 1; i >= 0; i--) {
+            Row r = readyRows.get(i);
+            if (r.status() == READY && r.game != null) {
+                saveTPOYReady(a, r.id());
                 l.play(r);
                 return;
             }
