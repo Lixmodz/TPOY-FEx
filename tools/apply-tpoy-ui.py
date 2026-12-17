@@ -1163,3 +1163,159 @@ replace_once(lib_settings,
                 .setPositiveButton("Abrir ajustes", (d, w) -> openAccessSettings(a))
                 .setNegativeButton("Más tarde", null).show();
     }""")
+
+# TPOY-FEx: minimal control editor and graphite/blue-violet controller skin.
+def replace_region(path: str, start: str, end: str, replacement: str) -> None:
+    p = ROOT / path
+    source = p.read_text(encoding="utf-8")
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise SystemExit(f"Expected unique method boundaries in {path}: {start!r} / {end!r}")
+    a = source.index(start)
+    b = source.index(end, a)
+    if b <= a:
+        raise SystemExit(f"Invalid method boundaries in {path}")
+    p.write_text(source[:a] + replacement + "\n\n" + source[b:], encoding="utf-8")
+
+touch_controls = "android/app/src/main/java/dev/nxnative/android/TouchControls.java"
+replace_once(touch_controls,
+    '        editor = new EditorModel(start(), prefs().getBoolean("grid", ControllerSettings.GRID));',
+    '        editor = new EditorModel(start(), false);\n        editor.grid = false;')
+replace_once(touch_controls,
+    '    private static final String[] TOOL = {"This game", "Undo", "Grid", "Buttons", "Colors", "Top", "Centre", "Bottom", "Reset", "Done"};',
+    '    private static final String[] TOOL = {"", "", "", "", "", "", "", "", "", "Listo"};')
+replace_once(touch_controls,
+    '    private static final String[] BAR = {"−", "+", "Hide", "Reset", "Cancel", "OK", "Mode", "Look"};',
+    '    private static final String[] BAR = {"−", "+", "", "", "", "", "", ""};')
+
+# No two-finger pinch resizing: size changes only with the visible − / + controls.
+replace_once(touch_controls,
+    """            case MotionEvent.ACTION_POINTER_DOWN:
+                if (dragI >= 0 && pinchId < 0) {   // a second finger: the control's size
+                    int j = e.findPointerIndex(dragId);
+                    if (j < 0) return true;
+                    pinchId = id; pinchD0 = (float) Math.hypot(x - e.getX(j), y - e.getY(j)); pinchS0 = editor.get(dragI).size;
+                    if (!moved) { moved = true; editor.begin(); }
+                }
+                return true;""",
+    """            case MotionEvent.ACTION_POINTER_DOWN:
+                return true;""")
+replace_once(touch_controls,
+    """                if (pinchId >= 0) {
+                    int q = e.findPointerIndex(pinchId);
+                    if (q >= 0 && pinchD0 > 0) editor.setSize(dragI, pinchS0 * (float) Math.hypot(mx - e.getX(q), my - e.getY(q)) / pinchD0);
+                } else if (dragI >= 0) {
+                    editor.moveTo(dragI, startX + (mx - downX) / w, startY + (my - downY) / h, w, h, gridDp * getResources().getDisplayMetrics().density);
+                } else {""",
+    """                if (dragI >= 0) {
+                    editor.moveTo(dragI, startX + (mx - downX) / w, startY + (my - downY) / h, w, h, 0);
+                } else {""")
+
+replace_region(touch_controls,
+    "    private void drawEditor(Canvas c, float dp) {",
+    "    /** A button of the editor:",
+    """    private void drawEditor(Canvas c, float dp) {
+        int w = getWidth();
+        float u = unit(), m = 14 * u, bw = Math.min(76 * u, w - 2 * m), bh = 36 * u;
+        // The editor is deliberately clean: no grid, guide lines, selection rings or yellow accents.
+        if (editor.barOpen()) {
+            drawBar(c, u);
+            return;
+        }
+        for (int k = 0; k < tool.length; k++) tool[k] = null;
+        if (tool[T_DONE] == null) tool[T_DONE] = new RectF();
+        tool[T_DONE].set(w - m - bw, m, w - m, m + bh);
+        drawButton(c, tool[T_DONE], "Listo", 0, u);
+    }""")
+
+replace_region(touch_controls,
+    "    private void drawBar(Canvas c, float u) {",
+    "    // ---- Settings: opacity, size and the haptic tick, kept in the app's preferences ----",
+    """    private float drawBar(Canvas c, float u) {
+        int w = getWidth(), h = getHeight();
+        ControlsDoc.Control ctl = editor.get(editor.selected());
+        float m = 14 * u, gap = 12 * u, bw = 124 * u, bh = 46 * u;
+        float left = (w - (2 * bw + gap)) / 2;
+        float top = ctl.y * h > h / 2f ? m : h - m - bh;
+        bar.set(left, top, left + 2 * bw + gap, top + bh);
+        fill.setColor(Color.argb(220, 24, 26, 32));
+        fill.setShadowLayer(8 * u, 0, 3 * u, Color.argb(150, 0, 0, 0));
+        c.drawRoundRect(bar, 12 * u, 12 * u, fill);
+        fill.setShadowLayer(0, 0, 0, 0);
+        for (int b = 0; b < 2; b++) if (barBtn[b] == null) barBtn[b] = new RectF();
+        barBtn[0].set(left + 8 * u, top + 6 * u, left + 8 * u + bw - 4 * u, top + bh - 6 * u);
+        barBtn[1].set(left + bw + gap + 4 * u, top + 6 * u, left + 2 * bw + gap - 8 * u, top + bh - 6 * u);
+        drawButton(c, barBtn[0], "−", 0, u);
+        drawButton(c, barBtn[1], "+", 0, u);
+        slider.setEmpty();
+        for (int b = 2; b < barBtn.length; b++) if (barBtn[b] != null) barBtn[b].setEmpty();
+        return top + bh + 12 * u;
+    }""")
+
+replace_region(touch_controls,
+    "    private void barTouch(float x, float y) {",
+    "    /** A control's own opacity in the Look sheet:",
+    """    private void barTouch(float x, float y) {
+        int selected = editor.selected();
+        int which = barBtn[0] != null && barBtn[0].contains(x, y) ? 0
+                : barBtn[1] != null && barBtn[1].contains(x, y) ? 1 : -1;
+        if (which < 0) { editor.okBar(); saveEdits(); invalidate(); return; }
+        if (haptics) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        editor.setSize(selected, editor.get(selected).size + (which == 0 ? -0.1f : 0.1f));
+        relayout();
+        saveEdits();
+    }""")
+
+# Remove editor background grid and picture outline.
+replace_once(touch_controls,
+    """        if (sample != null && editing) {   // Settings' full-screen editor: a dark grid of Grid size, and the picture's place outlined (drawEditor)
+            c.drawColor(Color.rgb(16, 17, 20));
+            if (backdrop != null) drawBackdrop(c);   // the grid over it
+            float g = gridDp * getResources().getDisplayMetrics().density, sw0 = line.getStrokeWidth();
+            line.setColor(Color.argb(40, 255, 255, 255)); line.setStrokeWidth(1);
+            for (float gx = g; gx < getWidth(); gx += g) c.drawLine(gx, 0, gx, getHeight(), line);
+            for (float gy = g; gy < getHeight(); gy += g) c.drawLine(0, gy, getWidth(), gy, line);
+            line.setStrokeWidth(sw0);
+        } else if (sample != null) {""",
+    """        if (sample != null && editing) {
+            c.drawColor(Color.rgb(10, 11, 15));
+            if (backdrop != null) drawBackdrop(c);
+        } else if (sample != null) {""")
+
+# Controller palette: graphite controls, subtle dark edge, white lettering, blue-violet pressed feedback.
+const controlsPainter = "android/app/src/main/java/dev/nxnative/android/ControlsPainter.java";
+replace_once(controlsPainter,
+    '    private float fillA(int rgb) { return Math.min(1, (rgb == Colors.NONE ? 0.8f : 1.25f) * opacity); }',
+    '    private float fillA(int rgb) { return Math.min(0.96f, 0.96f * opacity); }')
+replace_once(controlsPainter,
+    """    private void base(int rgb, boolean held) {
+        fill.setShader(null);
+        fill.setColor(held ? argb(0.93f * clear(), 0xFFFFFF) : argb(fillA(rgb), rgb == Colors.NONE ? Colors.DARK : rgb));
+        fill.setShadowLayer(2.5f * dp, 0, 1.5f * dp, argb(0.42f * Math.min(1, opacity / 0.7f), 0));
+        edge.setColor(argb(0.22f * clear(), 0xFFFFFF));
+    }""",
+    """    private void base(int rgb, boolean held) {
+        fill.setShader(null);
+        fill.setColor(held ? argb(0.98f * clear(), 0x625BFF) : argb(fillA(rgb), 0x242630));
+        fill.setShadowLayer(held ? 3.2f * dp : 4.0f * dp, 0, 2.0f * dp,
+                argb(held ? 0.48f * clear() : 0.58f * Math.min(1, opacity / 0.7f), 0));
+        edge.setColor(argb(0.34f * clear(), 0x777D8C));
+        edge.setStrokeWidth(1.25f * dp);
+    }""")
+replace_once(controlsPainter,
+    '    private int inkFor(int rgb, boolean held) { return held || Colors.darkInk(rgb) ? argb(0.95f * clear(), DARK_INK) : argb(0.95f * clear(), 0xFFFFFF); }',
+    '    private int inkFor(int rgb, boolean held) { return argb(0.98f * clear(), 0xFFFFFF); }')
+replace_once(controlsPainter,
+    '        fill.setColor(argb(0.6f * clear(), 0xFFFFFF));',
+    '        fill.setColor(argb(0.98f * clear(), 0x625BFF));')
+replace_once(controlsPainter,
+    '                fill.setColor(argb(0.93f * clear(), 0xFFFFFF));',
+    '                fill.setColor(argb(0.98f * clear(), 0x625BFF));')
+replace_once(controlsPainter,
+    '                fill.setColor(argb(0.93f * clear(), 0xFFFFFF));',
+    '                fill.setColor(argb(0.98f * clear(), 0x625BFF));')
+replace_once(controlsPainter,
+    '        if (held) { top = 0xFFFFFF; bottom = 0xCFCFD6; }',
+    '        if (held) { top = 0x817BFF; bottom = 0x4C45D8; }')
+replace_once(touch_controls,
+    '                painter.dpad(c, cx[i], cy[i], r[i], dir, rgb, ControlsDoc.CROSS.equals(list.get(src[i]).style));',
+    '                painter.dpad(c, cx[i], cy[i], r[i], dir, rgb, true);')
