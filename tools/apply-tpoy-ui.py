@@ -106,7 +106,13 @@ replace_once(side, "        x.setTextColor(0xFFE8EAED);", "        x.setTextColo
 setup_page = "android/app/src/main/java/dev/peanuts/ui/SetupPage.java"
 replace_once(setup_page,
     "    static boolean needed(Activity a) {",
-    "    static boolean needed(Activity a) {\\n        // TPOY-FEx: bypass Peanuts Native first-run wizard; launch straight into the custom home.\\n        PeanutsPrefs.setupDone(a, true);\\n        return false;\\n    }\\n\\n    private static boolean legacyNeeded(Activity a) {")
+    """    static boolean needed(Activity a) {
+        // TPOY-FEx: bypass Peanuts Native first-run wizard; launch straight into the custom home.
+        PeanutsPrefs.setupDone(a, true);
+        return false;
+    }
+
+    private static boolean legacyNeeded(Activity a) {""")
 
 game = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
 replace_once(game, "        controls.openSettings = panel::open;", "        controls.openSettings = () -> {}; // TPOY-FEx: in-game swipe menus disabled")
