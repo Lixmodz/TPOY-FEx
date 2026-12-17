@@ -461,7 +461,7 @@ print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
 # TPOY-FEx: replace the upstream Games grid with tappable cover/name-only cards.
 replace_once(main,
     "    private LinearLayout gameBox;   // the game cards (refresh)",
-    "    private LinearLayout gameBox;   // visible TPOY-FEx cover/name launcher\\n    private LinearLayout engineGameBox;   // hidden upstream game model\\n    private Button tpoyPlayButton;   // TPOY-FEx Play action")
+    "    private LinearLayout gameBox;   // visible TPOY-FEx cover/name launcher\n    private LinearLayout engineGameBox;   // hidden upstream game model\n    private Button tpoyPlayButton;   // TPOY-FEx Play action")
 replace_once(main,
     """        gameBox.setOrientation(LinearLayout.VERTICAL);
         gameBox.setVisibility(View.GONE);
@@ -474,6 +474,30 @@ replace_once(main,
         engineGameBox.setVisibility(View.GONE);
         content.addView(engineGameBox, new LinearLayout.LayoutParams(0, 0));
         refresh();""")
+insert_once(main,
+    "    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }",
+    """    private void homeAction(LinearLayout content, String label, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextColor(android.graphics.Color.BLACK);
+        button.setTextSize(16);
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFF2F2F2));
+        button.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        lp.topMargin = dp(8);
+        content.addView(button, lp);
+    }
+
+    private void refreshTpoyPlayButton() {
+        if (tpoyPlayButton == null) return;
+        tpoyPlayButton.setEnabled(!games.isEmpty());
+        tpoyPlayButton.setAlpha(games.isEmpty() ? 0.45f : 1f);
+    }
+
+""")
+replace_once(main, "        games.addAll(Game.load(this));",
+             "        games.addAll(Game.load(this));\n        refreshTpoyPlayButton();")
 replace_once(main, "        if (gameBox == null) return;", "        if (gameBox == null || engineGameBox == null) return;")
 replace_once(main,
     """        gameBox.removeAllViews();
