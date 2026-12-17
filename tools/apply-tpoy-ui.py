@@ -36,18 +36,7 @@ old_home = """    private void buildHome(LinearLayout content) {
         // PEANUTS end
         content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 44), "Peanuts Native", Prefs.buildId(), trailing)));   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // PEANUTS: rebrand; homeHeader: the build line is no focus stop
         dev.peanuts.ui.BottomScreen.home(this, () -> page(true));   // PEANUTS: bottom screen (dev.peanuts.ui.BottomScreen)
-        // TPOY-FEx: replace the old cover/name card with one launch button.
-        tpoyPlayButton = new Button(this);
-        tpoyPlayButton.setText("Jugar");
-        tpoyPlayButton.setAllCaps(false);
-        tpoyPlayButton.setTextSize(17);
-        tpoyPlayButton.setTypeface(null, android.graphics.Typeface.BOLD);
-        tpoyPlayButton.setOnClickListener(v -> dev.peanuts.ui.Library.playLatestReady(this));
-        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58));
-        playLp.topMargin = dp(10);
-        content.addView(tpoyPlayButton, playLp);
-        refreshTpoyPlayButton();
-        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(this::refreshTpoyPlayButton));   // a game being prepared and its progress (hidden when there is none)
+        Ondevice.attach(this, content, content.getChildCount());   // a game being prepared and its progress (hidden when there is none)
         fixGap(content, Ui.GAP);
         gameBox = new LinearLayout(this);
         gameBox.setOrientation(LinearLayout.VERTICAL);
@@ -59,7 +48,7 @@ new_home = """    private void buildHome(LinearLayout content) {
         content.setBackgroundColor(android.graphics.Color.WHITE);
         content.setPadding(dp(18), dp(24), dp(18), dp(24));
         TextView brand = new TextView(this);
-        brand.setText("TPOY-FEx");
+        brand.setText("Tpoy-Fex");
         brand.setTextColor(0xFF111111);
         brand.setTextSize(28);
         brand.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -71,47 +60,26 @@ new_home = """    private void buildHome(LinearLayout content) {
         homeAction(content, "Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
         homeAction(content, "Game", this::addGame);
         homeAction(content, "Build", () -> dev.peanuts.ui.Library.buildAllFromLauncher(this));
-        Ondevice.attach(this, content, content.getChildCount());
-        // TPOY-FEx: keep the engine's game model alive for Build, but do not show the original Games library.
+
+        // TPOY-FEx: a single Jugar button replaces the old image/title game card.
+        tpoyPlayButton = new Button(this);
+        tpoyPlayButton.setText("Jugar");
+        tpoyPlayButton.setAllCaps(false);
+        tpoyPlayButton.setTextSize(17);
+        tpoyPlayButton.setTypeface(null, android.graphics.Typeface.BOLD);
+        tpoyPlayButton.setOnClickListener(v -> dev.peanuts.ui.Library.playLatestReady(this));
+        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58));
+        playLp.topMargin = dp(10);
+        content.addView(tpoyPlayButton, playLp);
+        refreshTpoyPlayButton();
+        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(this::refreshTpoyPlayButton));
+
+        // Keep the engine's internal game model for Build, without showing the original Games library.
         gameBox = new LinearLayout(this);
         gameBox.setOrientation(LinearLayout.VERTICAL);
         gameBox.setVisibility(View.GONE);
         content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
         refresh();
-    }
-
-    private void refreshTpoyPlayButton() {
-        if (tpoyPlayButton == null) return;
-        boolean ready = dev.peanuts.ui.Library.hasTPOYReadyGame();
-        tpoyPlayButton.setEnabled(ready);
-        tpoyPlayButton.setText("Jugar");
-        tpoyPlayButton.setTextColor(ready ? 0xFF111111 : 0xFF888888);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(ready ? 0xFFFFFFFF : 0xFFF0F0F0);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), ready ? 0xFF222222 : 0xFFAAAAAA);
-        tpoyPlayButton.setBackground(bg);
-    }
-
-    private Button homeAction(LinearLayout content, String label, Runnable action) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTextColor(0xFF111111);
-        b.setTextSize(16);
-        b.setTypeface(null, android.graphics.Typeface.BOLD);
-        b.setMinHeight(dp(54));
-        b.setPadding(dp(18), dp(10), dp(18), dp(10));
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xFFFFFFFF);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), 0xFF222222);
-        b.setBackground(bg);
-        b.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(9);
-        content.addView(b, lp);
-        return b;
     }"""
 replace_once(main, old_home, new_home)
 replace_once(main, '        brand.setText("TPOY-FEx");', '        brand.setText("Tpoy-Fex");')
