@@ -560,7 +560,25 @@ replace_once(library,
 # TPOY-FEx app identity: cheerful bubble mascot and display name.
 manifest = "android/app/src/main/AndroidManifest.xml"
 replace_once(manifest, 'android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"')
-replace_once(manifest, 'android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher_round"')
+replace_once(manifest, 'android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher"')
+# Create the bubble mascot as a native vector asset (no external runtime dependency).
+bubble = ROOT / "android/app/src/main/res/drawable/tpoy_bubble.xml"
+bubble.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFEAFBFF" android:strokeColor="#FF5634D2" android:strokeWidth="4"
+        android:pathData="M54,7 C28,7 8,27 8,53 C8,79 28,100 54,100 C80,100 100,79 100,53 C100,27 80,7 54,7 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M23,25 C29,14 42,12 48,17 C39,19 31,25 27,34 Z"/>
+    <path android:fillColor="#FFFF8DB8" android:pathData="M17,60 C17,54 23,51 29,53 C36,55 36,63 30,66 C23,69 17,66 17,60 Z"/>
+    <path android:fillColor="#FFFF8DB8" android:pathData="M79,60 C79,54 85,51 91,53 C98,55 98,63 92,66 C85,69 79,66 79,60 Z"/>
+    <path android:fillColor="#FF17121F" android:pathData="M30,43 C30,35 36,30 42,32 C47,34 48,40 47,44 C44,39 40,37 36,39 C33,40 32,42 30,46 Z"/>
+    <path android:fillColor="#FF17121F" android:pathData="M61,43 C61,35 67,30 73,32 C78,34 79,40 78,44 C75,39 71,37 67,39 C64,40 63,42 61,46 Z"/>
+    <path android:fillColor="#FF17121F" android:pathData="M36,55 C36,48 43,46 54,46 C65,46 72,50 72,57 C72,68 64,78 54,78 C44,78 36,67 36,55 Z"/>
+    <path android:fillColor="#FFFF5A9B" android:pathData="M42,64 C49,67 59,67 66,63 C64,73 59,77 54,77 C48,77 44,72 42,64 Z"/>
+</vector>
+""", encoding="utf-8")
+
 foreground = "android/app/src/main/res/drawable/ic_launcher_foreground.xml"
 replace_once(foreground,
     '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@drawable/ic_banana_happy" />\n    <item android:drawable="@drawable/ic_launcher_badge" />\n</layer-list>',
