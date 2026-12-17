@@ -60,13 +60,9 @@ new_home = """    private void buildHome(LinearLayout content) {
         homeAction(content, "Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
         homeAction(content, "Game", this::addGame);
         homeAction(content, "Build", () -> dev.peanuts.ui.Library.buildAllFromLauncher(this));
-        Button playReady = homeAction(content, "Jugar", () -> dev.peanuts.ui.Library.playLatestReady(this));
-        playReady.setEnabled(false);
-        playReady.setAlpha(0.55f);
-        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(() -> {
-            playReady.setEnabled(true);
-            playReady.setAlpha(1f);
-        }));
+        Button playReady = homeAction(content, "▶  Jugar", () -> dev.peanuts.ui.Library.playLatestReady(this));
+        styleTpoyPlayButton(playReady, false);
+        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(() -> styleTpoyPlayButton(playReady, true)));
 
         Ondevice.attach(this, content, content.getChildCount());
         // TPOY-FEx: keep the engine's game model alive for Build, but do not show the original Games library.
@@ -75,10 +71,19 @@ new_home = """    private void buildHome(LinearLayout content) {
         gameBox.setVisibility(View.GONE);
         content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
         refresh();
-        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(() -> {
-            playReady.setEnabled(true);
-            playReady.setAlpha(1f);
-        }));
+        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(() -> styleTpoyPlayButton(playReady, true)));
+        if (dev.peanuts.ui.Library.hasTPOYReadyGame()) styleTpoyPlayButton(playReady, true);
+    }
+
+    private void styleTpoyPlayButton(Button button, boolean ready) {
+        button.setEnabled(ready);
+        button.setAlpha(1f);
+        button.setTextColor(ready ? android.graphics.Color.WHITE : 0xFF777777);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(ready ? 0xFF171717 : 0xFFF1F1F1);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), ready ? 0xFF171717 : 0xFF999999);
+        button.setBackground(bg);
     }
 
     private Button homeAction(LinearLayout content, String label, Runnable action) {
@@ -154,13 +159,40 @@ insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", " 
 insert_once(library, "    static void buildAll(Activity a) {", "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
 insert_once(library,
     "    private static Build build;",
-    """    private static Runnable tpoyBuildReadyListener;
-    public static void setTPOYBuildReadyListener(Runnable listener) { tpoyBuildReadyListener = listener; Library l = current; if (listener != null && l != null && l.popReady != null) listener.run(); }
+    """    private static final String TPOY_PREFS = "tpoy_fex_launcher";
+    private static final String TPOY_LAST_READY_ID = "last_ready_title_id";
+    private static Runnable tpoyBuildReadyListener;
+    private static void saveTPOYReady(Context context, String titleId) {
+        if (context != null && titleId != null && !titleId.isEmpty())
+            context.getSharedPreferences(TPOY_PREFS, Context.MODE_PRIVATE).edit().putString(TPOY_LAST_READY_ID, titleId).apply();
+    }
+    private static String savedTPOYReady(Context context) {
+        return context.getSharedPreferences(TPOY_PREFS, Context.MODE_PRIVATE).getString(TPOY_LAST_READY_ID, null);
+    }
+    public static boolean hasTPOYReadyGame() {
+        Library l = current;
+        if (l == null) return false;
+        String id = savedTPOYReady(l.a);
+        if (id == null) return false;
+        for (Row r : l.rows()) if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) return true;
+        return false;
+    }
+    private static void notifyTPOYReadyIfAvailable() {
+        if (tpoyBuildReadyListener != null && hasTPOYReadyGame()) tpoyBuildReadyListener.run();
+    }
+    public static void setTPOYBuildReadyListener(Runnable listener) {
+        tpoyBuildReadyListener = listener;
+        if (listener != null) notifyTPOYReadyIfAvailable();
+    }
     public static void playLatestReady(Activity a) {
         Library l = current;
-        String id = l == null ? null : l.popReady;
-        if (l == null || l.a != a || id == null) {
-            Toasts.makeText(a, "No completed game is ready yet.", Toast.LENGTH_SHORT).show();
+        if (l == null || l.a != a) {
+            Toasts.makeText(a, "Abre la pantalla principal e inténtalo de nuevo.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String id = savedTPOYReady(a);
+        if (id == null) {
+            Toasts.makeText(a, "Todavía no hay un juego recopilado.", Toast.LENGTH_SHORT).show();
             return;
         }
         for (Row r : l.rows()) {
@@ -169,7 +201,7 @@ insert_once(library,
                 return;
             }
         }
-        Toasts.makeText(a, "The game is still being prepared. Please wait a moment.", Toast.LENGTH_LONG).show();
+        Toasts.makeText(a, "El juego aún no aparece como listo. Actualizando la biblioteca…", Toast.LENGTH_LONG).show();
         l.scan();
     }
 
@@ -179,7 +211,7 @@ replace_once(library,
     "                if (inFront) Haptics.play(anchor(), Haptics.Word.DONE); popReady = b.titleId; popReadyAt = android.os.SystemClock.uptimeMillis();")
 replace_once(library,
     "            pushBuild();\n        }\n    }; }",
-    """            if (ok && tpoyBuildReadyListener != null) tpoyBuildReadyListener.run();
+    """            if (ok) saveTPOYReady(a, b.titleId);
             pushBuild();
         }
     }; }""")
@@ -403,5 +435,9 @@ replace_once(prepare_dialog,
     """            // TPOY-FEx: minimal confirmation; keep only the two actions and the original build callback.
             new dev.peanuts.ui.Sheet(a).setPositiveButton("Preparar", (x, w) -> go.run())
                     .setNegativeButton("Cancelar", null).show();""")
+
+replace_once(library,
+    "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)",
+    "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)\\n                notifyTPOYReadyIfAvailable();")
 
 print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
