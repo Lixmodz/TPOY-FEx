@@ -832,7 +832,8 @@ insert_once(main,
 exit_watch = "android/app/src/main/java/dev/nxnative/android/ExitWatch.java"
 replace_once(exit_watch,
     "                showing = b.show();",
-    "                // TPOY-FEx: keep the exit record and logs, but do not interrupt Home with a crash notice.\\n                shown(a);")
+    """                // TPOY-FEx: keep the exit record and logs, but do not interrupt Home with a crash notice.
+                shown(a);""")
 
 replace_once(main,
     """        // PEANUTS begin: recommend Turnip before a system-driver launch, or warn before a known bad driver build's, each with a one-launch bypass.
