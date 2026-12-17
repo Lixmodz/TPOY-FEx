@@ -13,7 +13,8 @@ concurrency:
 jobs:
   build-debug-apk:
     # The upstream on-device packer build uses macOS tooling (zsh, .NET NativeAOT).
-    runs-on: macos-14
+    # macOS 14 runners were retired; use the supported macOS 15 ARM64 image.
+    runs-on: macos-15
     timeout-minutes: 300
     steps:
       - name: Checkout TPOY-FEx and pinned Peanuts Native
