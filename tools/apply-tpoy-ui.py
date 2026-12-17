@@ -592,3 +592,182 @@ replace_once(foreground,
 colors = "android/app/src/main/res/values/colors.xml"
 replace_once(colors, '<color name="ic_launcher_background">#FF1E5B3A</color>',
              '<color name="ic_launcher_background">#FF5422C8</color>')
+
+
+# TPOY-FEx: remove the first-run in-game menu layout question.
+const_layout = "android/app/src/main/java/dev/peanuts/ui/LayoutChoice.java"
+replace_once(const_layout,
+    "        if (asked || setupRun || a.isFinishing() || PeanutsPrefs.menuLayoutPicked(a) || PeanutsPrefs.menuLayoutAsked(a) >= TIMES) return;",
+    "        // TPOY-FEx: no layout-choice popup; store the default and continue silently.\n        if (!PeanutsPrefs.menuLayoutPicked(a)) PeanutsPrefs.menuLayoutPick(a, PeanutsPrefs.LAYOUT_TWO);\n        if (asked || setupRun || a.isFinishing() || PeanutsPrefs.menuLayoutPicked(a) || PeanutsPrefs.menuLayoutAsked(a) >= TIMES) return;")
+
+# TPOY-FEx: compact Key picker, black background and yellow text.
+replace_once(lib_settings,
+    """    public static void pickKeys(Activity a) {
+        Sheet.Body box = new Sheet.Body(a);
+        box.text(KEYS_FIRMWARE_GUIDANCE);
+        PUi.sheet(a, "Firmware and keys", box)
+                .setPositiveButton("Choose keys", (d, w) -> pickFile(a, REQ_KEYS, "Pick your prod.keys"))
+                .setNegativeButton("Cancel", null).show();
+    }""",
+    """    public static void pickKeys(Activity a) {
+        Sheet.Body box = new Sheet.Body(a);
+        AlertDialog dialog = PUi.sheet(a, "Key", box)
+                .setPositiveButton("Elegir Key", (d, w) -> pickFile(a, REQ_KEYS, "Selecciona tu prod.keys"))
+                .setNegativeButton("Cancelar", null).show();
+        styleTpoyKeyDialog(a, dialog);
+    }
+
+    private static void styleTpoyKeyDialog(Activity a, AlertDialog dialog) {
+        if (dialog == null) return;
+        android.view.Window window = dialog.getWindow();
+        if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
+        android.view.View decor = window == null ? null : window.getDecorView();
+        styleTpoyKeyView(decor);
+        for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button button = dialog.getButton(which);
+            if (button != null) button.setTextColor(0xFFFFD54F);
+        }
+    }
+
+    private static void styleTpoyKeyView(android.view.View view) {
+        if (view == null) return;
+        view.setBackgroundColor(android.graphics.Color.BLACK);
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(0xFFFFD54F);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleTpoyKeyView(group.getChildAt(i));
+        }
+    }""")
+
+# TPOY-FEx: shader preparation screen shows only a yellow progress line and percentage.
+prepare_cover = "android/app/src/main/java/dev/peanuts/ui/PrepareCover.java"
+replace_once(prepare_cover,
+    """    private final Peanut peanut;
+    private final ProgressBar bar;
+    private final TextView count;
+    private final BananaBackgroundView back;""",
+    """    private final ProgressBar bar;
+    private final TextView count;""")
+replace_once(prepare_cover,
+    """        setClickable(true);   // nothing under it takes a touch
+        setBackgroundColor(PUi.col(a, R.color.bn_bg));
+        back = new BananaBackgroundView(a);
+        addView(back, new LayoutParams(-1, -1));
+        back.setRunning(true);
+
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        int pad = PUi.dp(a, 24);
+        col.setPadding(pad, pad, pad, pad);
+
+        // The cover, the peanut over its lower right corner (alone and larger when the game has no cover yet)
+        Bitmap icon = cover(a, titleId);
+        int side = PUi.dp(a, 176), nut = PUi.dp(a, icon != null ? 104 : 140), out = PUi.dp(a, 44);
+        FrameLayout art = new FrameLayout(a);
+        if (icon != null) {
+            ImageView img = new ImageView(a);
+            img.setImageBitmap(icon);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            final float r = PUi.dp(a, 18);
+            img.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); } });
+            img.setClipToOutline(true);
+            img.setElevation(PUi.dp(a, 6));
+            LayoutParams ip = new LayoutParams(side, side);
+            ip.rightMargin = out; ip.bottomMargin = out * 2 / 3;
+            art.addView(img, ip);
+        }
+        peanut = new Peanut(a);
+        // on a round card of its own, so it reads on any cover
+        peanut.setBackground(PUi.round(PUi.col(a, R.color.bn_card), nut / 2f, PUi.col(a, R.color.bn_banana_deep), PUi.dp(a, 3)));
+        peanut.setElevation(PUi.dp(a, 10));
+        art.addView(peanut, new LayoutParams(nut, nut, icon != null ? Gravity.BOTTOM | Gravity.END : Gravity.CENTER));
+        col.addView(art, new LinearLayout.LayoutParams(-2, -2));
+
+        if (name != null && !name.isEmpty() && !"null".equals(name)) {
+            TextView title = PUi.text(a, name, 22, R.color.bn_text, 700);
+            title.setGravity(Gravity.CENTER);
+            title.setMaxLines(2);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(PUi.dp(a, 420), -2);
+            tp.topMargin = PUi.dp(a, 18);
+            col.addView(title, tp);
+        }
+        bar = Strip.of(a, PUi.col(a, R.color.bn_card_stroke), false);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(PUi.dp(a, 340), -2);
+        bp.topMargin = PUi.dp(a, 16);
+        col.addView(bar, bp);
+        count = PUi.text(a, "Preparing shaders", 15, R.color.bn_text, 500);
+        count.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
+        cp.topMargin = PUi.dp(a, 10);
+        col.addView(count, cp);
+        TextView drv = PUi.text(a, driver == null ? "For the system's graphics driver" : "For the graphics driver " + driver, 14, R.color.bn_text_2, 500);
+        drv.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-2, -2);
+        dp.topMargin = PUi.dp(a, 6);
+        col.addView(drv, dp);
+        TextView once = PUi.small(a, "This happens once for each graphics driver. After that the game starts right away.");
+        once.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, -2);
+        op.topMargin = PUi.dp(a, 14);
+        col.addView(once, op);
+
+        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));
+
+        // Top right, as Home's header: Play anyway (what is prepared so far is kept, the rest at the next start) and Close
+        LinearLayout actions = new LinearLayout(a);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        final View[] play = new View[1];
+        play[0] = Library.headerAction(a, R.drawable.ic_play, "Play anyway", "Play anyway: start the game now and prepare the rest next time", null, v -> {
+            if (skipped) return;
+            skipped = true;
+            play[0].setAlpha(0.4f);
+            count.setText("Finishing the shader in progress, then the game starts");   // (a large one can take most of a minute)
+            playAnyway.run();
+        });
+        actions.addView(play[0], PUi.wrap());
+        View shut = Library.headerAction(a, R.drawable.ic_close, "Close", "Close: leave the game. Shaders prepared up to the last half minute are kept", null, v -> { if (closed) return; closed = true; close.run(); });
+        LinearLayout.LayoutParams sp = PUi.wrap();
+        sp.leftMargin = PUi.dp(a, 14);
+        actions.addView(shut, sp);
+        LayoutParams ap = new LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        ap.topMargin = PUi.dp(a, 16); ap.rightMargin = PUi.dp(a, 20);
+        addView(actions, ap);""",
+    """        setClickable(true);
+        setBackgroundColor(android.graphics.Color.BLACK);
+
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER);
+        int pad = PUi.dp(a, 24);
+        col.setPadding(pad, pad, pad, pad);
+
+        bar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setIndeterminate(false);
+        bar.setMax(1000);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFFD54F));
+        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF454545));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(PUi.dp(a, 300), PUi.dp(a, 6));
+        col.addView(bar, bp);
+
+        count = new TextView(a);
+        count.setText("0%");
+        count.setTextColor(0xFFFFD54F);
+        count.setTextSize(18);
+        count.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
+        cp.topMargin = PUi.dp(a, 10);
+        col.addView(count, cp);
+
+        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));""")
+replace_once(prepare_cover,
+    """        bar.setMax(total);
+        bar.setProgress(done);
+        count.setText(PUi.joined("Preparing shaders", String.format(Locale.US, "%,d of %,d", done, total), (int) (100L * done / total) + "%"));
+        peanut.open(done / (float) total);""",
+    """        bar.setMax(total);
+        bar.setProgress(done);
+        count.setText((int) (100L * done / total) + "%");""")
+replace_once(prepare_cover,
+    "    @Override protected void onDetachedFromWindow() { back.setRunning(false); super.onDetachedFromWindow(); }",
+    "    @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); }")
