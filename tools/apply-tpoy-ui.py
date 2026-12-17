@@ -460,9 +460,8 @@ print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
 
 # TPOY-FEx: replace the upstream Games grid with tappable cover/name-only cards.
 replace_once(main,
-    """    private LinearLayout gameBox;   // the game cards (refresh)
-    private Button tpoyPlayButton;   // TPOY-FEx: one Play button for the latest completed game""",
-    "    private LinearLayout gameBox;   // visible TPOY-FEx cover/name launcher\n    private LinearLayout engineGameBox;   // hidden upstream game model")
+    "    private LinearLayout gameBox;   // the game cards (refresh)",
+    "    private LinearLayout gameBox;   // visible TPOY-FEx cover/name launcher\\n    private LinearLayout engineGameBox;   // hidden upstream game model\\n    private Button tpoyPlayButton;   // TPOY-FEx Play action")
 replace_once(main,
     """        gameBox.setOrientation(LinearLayout.VERTICAL);
         gameBox.setVisibility(View.GONE);
