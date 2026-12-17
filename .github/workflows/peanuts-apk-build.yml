@@ -67,6 +67,9 @@ jobs:
             lib/libcra.so \
             lib/libdmsh_xlate.so \
             lib/libSPIRV-Tools-shared.so \
+            lib/libdmsh_spvn.so \
+            lib/libdmsh_rwspin.so \
+            lib/libunoodle.so \
             python/lib/python3.14/os.py \
             python/lib/python3.14/site-packages/lz4/frame/__init__.py \
             python/lib/python3.14/site-packages/lz4/frame/_frame.cpython-314-aarch64-linux-android.so \
