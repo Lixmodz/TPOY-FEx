@@ -110,6 +110,36 @@ replace_once(side, "            t.setBackgroundColor(on ? FOCUS : 0);", "       
 replace_once(side, "        x.setTextColor(0xFFE8EAED);", "        x.setTextColor(0xFFFFFFFF); // TPOY-FEx white close label")
 driver_activity = "android/app/src/main/java/dev/peanuts/ui/DriverActivity.java"
 replace_once(driver_activity,
+    "        frame.addView(new BananaBackgroundView(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));",
+    "        frame.setBackgroundColor(Color.WHITE); // TPOY-FEx light driver window")
+replace_once(driver_activity,
+    "        if (source == null) main(); else sourcePage();",
+    """        if (source == null) main(); else sourcePage();
+        // TPOY-FEx: restyle this screen only; keep all upstream driver selection/install logic.
+        whitePage(content);""")
+insert_once(driver_activity,
+    "    // ---- The main page ----",
+    """    private void whitePage(View v) {
+        v.setBackgroundColor(Color.WHITE);
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            t.setTextColor(Color.BLACK);
+            if (t instanceof Button) {
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(Color.WHITE);
+                bg.setCornerRadius(PUi.dp(this, 12));
+                bg.setStroke(PUi.dp(this, 1), 0xFF222222);
+                t.setBackground(bg);
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) whitePage(group.getChildAt(i));
+        }
+    }
+
+""")
+replace_once(driver_activity,
     """        PUi.add(content, PUi.section(this, "Add a driver"), PUi.SECTION_GAP);
         String family = DriverMatch.family(gpu);
         if (gpu != null) PUi.add(content, PUi.small(this, "This phone's GPU is " + gpu + ". "
