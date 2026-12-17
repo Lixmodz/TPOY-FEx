@@ -938,11 +938,21 @@ insert_once(game_activity,
                             fps.setVisibility(show ? View.VISIBLE : View.GONE);
                             getSharedPreferences("launcher", MODE_PRIVATE).edit().putBoolean("tpoy_runtime_fps", show).apply();
                         } else {
-                            int width = which == 1 ? 1280 : 1920;
-                            int height = which == 1 ? 720 : 1080;
-                            gameSurface.getHolder().setFixedSize(width, height);
-                            getSharedPreferences("launcher", MODE_PRIVATE).edit().putInt("tpoy_runtime_width", width).putInt("tpoy_runtime_height", height).apply();
-                            Toast.makeText(this, "Resolución solicitada: " + height + "p", Toast.LENGTH_SHORT).show();
+                            // Use Peanuts Native's own per-game Game resolution preference and live host API.
+                            String size = which == 1 ? "1280x720" : "1920x1080";
+                            Profile profile = Profile.of(titleId());
+                            java.util.List<ResPresets.Preset> presets = ResPresets.presets(profile);
+                            if (!presets.isEmpty()) Prefs.resPreset(this, titleId(), ResPresets.ADVANCED);
+                            Prefs.gameWindow(this, titleId(), size);
+                            boolean appliedLive = false;
+                            if (profile != null && profile.resolutionLive()) {
+                                int[] mode = profile.resolutionLive(Prefs.startWindow(this, titleId()));
+                                if (mode != null) appliedLive = Native.graphicsModeSet(mode[0], mode[1]);
+                            }
+                            String message = appliedLive
+                                    ? "Resolución aplicada: " + (which == 1 ? "720p" : "1080p")
+                                    : "Resolución guardada: " + (which == 1 ? "720p" : "1080p") + " (se aplica al iniciar el juego)";
+                            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
                         }
                     }).setNegativeButton("Cerrar", null).show();
         });
