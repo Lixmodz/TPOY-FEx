@@ -909,19 +909,37 @@ replace_once(controls_painter,
     '    private int inkFor(int rgb, boolean held) { return held || Colors.darkInk(rgb) ? argb(0.95f * clear(), DARK_INK) : argb(0.95f * clear(), 0xFFFFFF); }',
     '    private int inkFor(int rgb, boolean held) { return argb(0.98f * clear(), 0xFFFFFF); }')
 
-# TPOY-FEx: progress notifications show only the progress bar and percentage.
+# TPOY-FEx: replace the complete notification builder method; do not splice individual chained calls.
 pack_service = "android/app/src/ondevice/java/dev/nxnative/android/PackService.java"
-replace_line_containing(pack_service, 'if (j == null) return b.setContentTitle(', '        if (j == null) return b.setContentTitle("").setContentText("").setProgress(100, 0, true).build();')
-replace_line_containing(pack_service, 'if ((checking || checkRunning) && j == job) return b.setContentTitle(', '        if ((checking || checkRunning) && j == job) return b.setContentTitle("").setContentText("").setProgress(100, 0, true).setOngoing(true).build();')
-replace_line_containing(pack_service, 'b.setContentTitle((running ? "Building " + name', '        b.setContentTitle("");')
-replace_line_containing(pack_service, 'if (state.equals("done")) return b.setContentTitle(', '        if (state.equals("done")) return b.setContentTitle("").setContentText("").setAutoCancel(true).build();')
-replace_line_containing(pack_service, 'b.setContentText(again ? PackPolicy.HOT_AGAIN', '            b.setContentText("").setStyle(new Notification.BigTextStyle().bigText(pct + " %")).setSubText(pct + " %").setOngoing(true);')
-# TPOY-FEx: the following targeted replacements blank the full notification lines without deleting them early.
-replace_line_containing(pack_service, 'if (again) b.addAction(goOnAction)', '            // TPOY-FEx: notification has no text actions.')
-replace_line_containing(pack_service, 'else { b.addAction(pauseAction)', '            // TPOY-FEx: notification has no text actions.')
-replace_line_containing(pack_service, 'b.setContentText(j.stepText() + j.quietText())', '            b.setContentText("").setSubText(pct + " %").setOngoing(true);')
-replace_line_containing(pack_service, 'b.setContentText(j.stepText() + ", " + pct + " %")', '            b.setContentText("").setStyle(new Notification.BigTextStyle().bigText(pct + " %")).setSubText(pct + " %").setOngoing(false);')
-replace_line_containing(pack_service, 'b.addAction(new Notification.Action.Builder(null, state.equals("failed")', '            // TPOY-FEx: retry/resume remain available in the app.')
+p = ROOT / pack_service
+source = p.read_text(encoding="utf-8")
+method_start = source.index("    private Notification note(Job j) {")
+method_end = source.index("\n    }\n}", method_start) + len("\n    }")
+method = """    private Notification note(Job j) {
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Notification.Builder b = new Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_banana_mono)
+                .setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_PROGRESS)
+                .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+                .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                .setContentTitle("");
+        if (j == null) {
+            return b.setContentText("").setProgress(100, 0, true).setOngoing(true).build();
+        }
+        int pct = (int) Math.max(0, Math.min(100, Math.round(j.overall() * 100)));
+        String state = j.state();
+        boolean running = state.equals("running") && worker != null;
+        boolean finished = state.equals("done");
+        if (finished) {
+            return b.setContentText("").setProgress(100, 100, false).setAutoCancel(true).build();
+        }
+        return b.setContentText(pct + " %")
+                .setProgress(100, pct, false)
+                .setOngoing(running || worker != null)
+                .build();
+    }"""
+p.write_text(source[:method_start] + method + source[method_end:], encoding="utf-8")
 
 # TPOY-FEx: black-and-yellow styling for the Game source picker only.
 insert_once(main,
