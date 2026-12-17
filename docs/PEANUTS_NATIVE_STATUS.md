@@ -26,7 +26,7 @@ Validación de motor: https://github.com/Lixmodz/TPOY-FEx/actions/workflows/pean
 
 Compilación APK manual: https://github.com/Lixmodz/TPOY-FEx/actions/workflows/peanuts-apk-build.yml
 
-El workflow manual usa macOS, Java 17, .NET 10, Android SDK 36, NDK 28.2.13676358 y CMake 3.22.1. Construye el stage del empaquetador con `android/ondevice/build.sh <directorio> all`, valida los archivos nativos y Python que Gradle exige (incluidos `libnxpack.so`, `libzbicdec.so`, `libcra.so`, el traductor, SPIRV-Tools y los módulos LZ4/Python) y después ejecuta `assembleDebug` con `-PnxApp=peanuts -PnxGenericHost=true`. Mantiene la lista de perfiles predeterminada del upstream, sin escoger un título para este proyecto. El workflow está activo, pero aún no se ha ejecutado; por tanto, no hay APK verificado.
+El workflow manual usa macOS, Java 17, .NET 10, Android SDK 36, NDK 28.2.13676358 y CMake 3.22.1. Construye el stage del empaquetador con `android/ondevice/build.sh <directorio> all`, valida los archivos nativos y Python que Gradle exige (incluidos `libnxpack.so`, `libzbicdec.so`, `libcra.so`, `libdmsh_spvn.so`, `libdmsh_rwspin.so`, `libunoodle.so`, el traductor, SPIRV-Tools y los módulos LZ4/Python) y después ejecuta `assembleDebug` con `-PnxApp=peanuts -PnxGenericHost=true`. Mantiene la lista de perfiles predeterminada del upstream, sin escoger un título para este proyecto. El workflow está activo, pero aún no se ha ejecutado; por tanto, no hay APK verificado.
 
 ## Requisitos reales para compilar el APK upstream
 
