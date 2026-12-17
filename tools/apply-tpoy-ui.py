@@ -60,6 +60,9 @@ new_home = """    private void buildHome(LinearLayout content) {
         homeAction(content, "Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
         homeAction(content, "Game", this::addGame);
         homeAction(content, "Build", () -> dev.peanuts.ui.Library.buildAllFromLauncher(this));
+        Button playReady = homeAction(content, "Jugar", () -> dev.peanuts.ui.Library.playLatestReady(this));
+        playReady.setVisibility(View.GONE);
+        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(() -> playReady.setVisibility(View.VISIBLE)));
 
         Ondevice.attach(this, content, content.getChildCount());
         // TPOY-FEx: keep the engine's game model alive for Build, but do not show the original Games library.
@@ -70,7 +73,7 @@ new_home = """    private void buildHome(LinearLayout content) {
         refresh();
     }
 
-    private void homeAction(LinearLayout content, String label, Runnable action) {
+    private Button homeAction(LinearLayout content, String label, Runnable action) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
@@ -88,6 +91,7 @@ new_home = """    private void buildHome(LinearLayout content) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(9);
         content.addView(b, lp);
+        return b;
     }"""
 replace_once(main, old_home, new_home)
 replace_once(lib_settings,
@@ -140,6 +144,34 @@ insert_once(lib_settings,
 """)
 insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", "    public static void pickFirmware(Activity a) { pickFirmwareSource(a); }\n\n")
 insert_once(library, "    static void buildAll(Activity a) {", "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
+insert_once(library,
+    "    private static Build build;",
+    """    private static Runnable tpoyBuildReadyListener;
+    public static void setTPOYBuildReadyListener(Runnable listener) { tpoyBuildReadyListener = listener; }
+    public static void playLatestReady(Activity a) {
+        Library l = current;
+        String id = popReady;
+        if (l == null || l.a != a || id == null) {
+            Toasts.makeText(a, "No completed game is ready yet.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        for (Row r : l.rows()) {
+            if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {
+                l.play(r);
+                return;
+            }
+        }
+        Toasts.makeText(a, "The game is still being prepared. Please wait a moment.", Toast.LENGTH_LONG).show();
+        l.scan();
+    }
+
+""")
+replace_once(library,
+    "            pushBuild();\n        }\n    }; }",
+    """            if (ok && tpoyBuildReadyListener != null) tpoyBuildReadyListener.run();
+            pushBuild();
+        }
+    }; }""")
 replace_once(library,
     """    private void tools(List<Row> rows, boolean any) {
         boolean docked = docked(), several = rows.size() > 1, canBuildAll = any && offersBuildAll(rows);
