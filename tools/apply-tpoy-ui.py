@@ -62,15 +62,11 @@ new_home = """    private void buildHome(LinearLayout content) {
         homeAction(content, "Build", () -> dev.peanuts.ui.Library.buildAllFromLauncher(this));
 
         Ondevice.attach(this, content, content.getChildCount());
-        TextView gamesTitle = new TextView(this);
-        gamesTitle.setText("Games");
-        gamesTitle.setTextColor(0xFF111111);
-        gamesTitle.setTextSize(19);
-        gamesTitle.setTypeface(null, android.graphics.Typeface.BOLD);
-        Ui.add(content, gamesTitle, 22);
+        // TPOY-FEx: keep the engine's game model alive for Build, but do not show the original Games library.
         gameBox = new LinearLayout(this);
         gameBox.setOrientation(LinearLayout.VERTICAL);
-        Ui.add(content, gameBox, 10);
+        gameBox.setVisibility(View.GONE);
+        content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
         refresh();
     }
 
@@ -96,6 +92,15 @@ new_home = """    private void buildHome(LinearLayout content) {
 replace_once(main, old_home, new_home)
 insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", "    public static void pickFirmware(Activity a) { pickFirmwareSource(a); }\n\n")
 insert_once(library, "    static void buildAll(Activity a) {", "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
+replace_once(library,
+    "    private void tools(List<Row> rows, boolean any) {",
+    """    private void tools(List<Row> rows, boolean any) {
+        // TPOY-FEx: remove the original Find/Sort/View/Build all bottom dock.
+        FrameLayout hiddenDockFrame = frame();
+        HomeDock hiddenDock = HomeDock.of(hiddenDockFrame);
+        if (hiddenDock != null) hiddenDock.shown(false);
+        return;
+    }""")
 replace_once(main, "        Updater.onStart(this);", "        // TPOY-FEx: automatic GitHub release checks are disabled.")
 replace_once(side, "        sh.setBackgroundColor(0xF0202124);", "        sh.setBackgroundColor(0xFF000000); // TPOY-FEx black panel")
 replace_once(side, "        tabs.setBackgroundColor(0xFF2D2E31);", "        tabs.setBackgroundColor(0xFF000000); // TPOY-FEx black tab strip")
