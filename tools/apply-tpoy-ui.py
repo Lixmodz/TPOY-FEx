@@ -150,7 +150,7 @@ insert_once(library,
     public static void setTPOYBuildReadyListener(Runnable listener) { tpoyBuildReadyListener = listener; }
     public static void playLatestReady(Activity a) {
         Library l = current;
-        String id = popReady;
+        String id = l == null ? null : l.popReady;
         if (l == null || l.a != a || id == null) {
             Toasts.makeText(a, "No completed game is ready yet.", Toast.LENGTH_SHORT).show();
             return;
