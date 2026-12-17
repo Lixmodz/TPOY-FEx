@@ -463,3 +463,106 @@ replace_once(library,
     "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)\\n                notifyTPOYReadyIfAvailable();\\n                autoLaunchTPOYReady();")
 
 print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
+
+
+# TPOY-FEx: replace the upstream Games grid with tappable cover/name-only cards.
+replace_once(main,
+    "    private LinearLayout gameBox;   // the game cards (refresh)",
+    "    private LinearLayout gameBox;   // visible TPOY-FEx cover/name launcher\n    private LinearLayout engineGameBox;   // hidden upstream game model")
+replace_once(main,
+    """        gameBox.setOrientation(LinearLayout.VERTICAL);
+        gameBox.setVisibility(View.GONE);
+        content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
+        refresh();""",
+    """        gameBox.setOrientation(LinearLayout.VERTICAL);
+        Ui.add(content, gameBox, 16);
+        engineGameBox = new LinearLayout(this);
+        engineGameBox.setOrientation(LinearLayout.VERTICAL);
+        engineGameBox.setVisibility(View.GONE);
+        content.addView(engineGameBox, new LinearLayout.LayoutParams(0, 0));
+        refresh();""")
+replace_once(main, "        if (gameBox == null) return;", "        if (gameBox == null || engineGameBox == null) return;")
+replace_once(main,
+    """        gameBox.removeAllViews();
+        dev.peanuts.ui.Library.fill(this, gameBox, games, Ondevice.cardView(), Ondevice::shows, this::gameCard, this::manage, this::refresh);   // PEANUTS: the library is Home's game list (the cover grid, the Building filter with the build card and the progress card)""",
+    """        engineGameBox.removeAllViews();
+        dev.peanuts.ui.Library.fill(this, engineGameBox, games, Ondevice.cardView(), Ondevice::shows, this::gameCard, this::manage, this::refresh);
+        dev.peanuts.ui.Library.showTPOYGames(this, gameBox);""")
+
+insert_once(library,
+    "    private static final String TPOY_PREFS =",
+    """    private static LinearLayout tpoyGamesHost;
+
+    /** TPOY-FEx: show only the cover and title; tapping a ready game uses Peanuts' actual launch path. */
+    public static void showTPOYGames(Activity activity, LinearLayout host) {
+        tpoyGamesHost = host;
+        renderTPOYGames();
+    }
+
+    private static void renderTPOYGames() {
+        Library l = current;
+        LinearLayout host = tpoyGamesHost;
+        if (l == null || host == null || l.a == null) return;
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            UI.post(Library::renderTPOYGames);
+            return;
+        }
+        host.removeAllViews();
+        List<Row> ready = new ArrayList<>();
+        for (Row r : l.rows()) if (r.status() == READY && r.game != null) ready.add(r);
+        if (ready.isEmpty()) return;
+
+        android.widget.GridLayout grid = new android.widget.GridLayout(l.a);
+        grid.setColumnCount(2);
+        int index = 0;
+        for (Row r : ready) {
+            LinearLayout card = new LinearLayout(l.a);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(PUi.dp(l.a, 7), PUi.dp(l.a, 7), PUi.dp(l.a, 7), PUi.dp(l.a, 8));
+            GradientDrawable cardBg = new GradientDrawable();
+            cardBg.setColor(Color.WHITE);
+            cardBg.setCornerRadius(PUi.dp(l.a, 14));
+            cardBg.setStroke(PUi.dp(l.a, 1), 0xFFE0E0E0);
+            card.setBackground(cardBg);
+
+            ImageView cover = new ImageView(l.a);
+            cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cover.setBackgroundColor(0xFFF0F0F0);
+            Bitmap bitmap = icons.get(r.id());
+            if (bitmap != null) cover.setImageBitmap(bitmap);
+            card.addView(cover, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, PUi.dp(l.a, 148)));
+
+            TextView name = new TextView(l.a);
+            name.setText(r.name());
+            name.setTextColor(Color.BLACK);
+            name.setTextSize(14);
+            name.setTypeface(null, android.graphics.Typeface.BOLD);
+            name.setGravity(Gravity.CENTER);
+            name.setMaxLines(2);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nameLp.topMargin = PUi.dp(l.a, 7);
+            card.addView(name, nameLp);
+            card.setContentDescription(r.name() + ". Play");
+            card.setOnClickListener(v -> l.play(r));
+
+            android.widget.GridLayout.LayoutParams cell = new android.widget.GridLayout.LayoutParams(
+                    android.widget.GridLayout.spec(index / 2, 1f),
+                    android.widget.GridLayout.spec(index % 2, 1f));
+            cell.width = 0;
+            cell.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            cell.setMargins(PUi.dp(l.a, 4), PUi.dp(l.a, 5), PUi.dp(l.a, 4), PUi.dp(l.a, 5));
+            grid.addView(card, cell);
+            index++;
+        }
+        host.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+""")
+replace_once(library,
+    "                    icons.put(id, b);\n                    BottomScreen.icon(id, b);",
+    "                    icons.put(id, b);\n                    BottomScreen.icon(id, b);\n                    renderTPOYGames();")
+replace_once(library,
+    "UI.post(() -> { icons.put(x.titleId, b); BottomScreen.icon(x.titleId, b); TextView tile = tiles.get(x.titleId);",
+    "UI.post(() -> { icons.put(x.titleId, b); BottomScreen.icon(x.titleId, b); renderTPOYGames(); TextView tile = tiles.get(x.titleId);")
