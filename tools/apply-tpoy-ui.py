@@ -872,6 +872,8 @@ replace_once(touch_controls,
     'private static final String[] BAR = {"−", "+", "Hide", "Reset", "Cancel", "OK", "Mode", "Look"};',
     'private static final String[] BAR = {"−", "+", "Ocultar", "Restablecer", "Cancelar", "Aceptar", "Modo", "Aspecto"};')
 
+game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+
 # TPOY-FEx: simplify the pause screen to its single Spanish label.
 replace_once(game_activity,
     '        pausedView.setText("Paused\\n\\nTap to continue  (A or Start on a gamepad)");',
