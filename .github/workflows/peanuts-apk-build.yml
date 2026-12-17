@@ -1,0 +1,85 @@
+name: Peanuts Native Android APK (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: peanuts-apk-build
+  cancel-in-progress: false
+
+jobs:
+  build-debug-apk:
+    # The upstream on-device packer build uses macOS tooling (zsh, .NET NativeAOT).
+    runs-on: macos-14
+    timeout-minutes: 300
+    steps:
+      - name: Checkout TPOY-FEx and pinned Peanuts Native
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify pinned engine revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C engine/peanuts-native rev-parse HEAD)" = "b208b0cc8ca47ddb38acfe956aa6e7a6a07847d2"
+          test -f engine/peanuts-native/android/ondevice/build.sh
+          test -f engine/peanuts-native/android/app/gradlew
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "platforms;android-36" \
+            "ndk;28.2.13676358" \
+            "cmake;3.22.1"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Build Peanuts Native on-device packer stage
+        shell: zsh {0}
+        working-directory: engine/peanuts-native
+        run: |
+          set -euo pipefail
+          ./android/ondevice/build.sh "$RUNNER_TEMP/peanuts-native-build" all
+          test -f "$RUNNER_TEMP/peanuts-native-build/stage/lib/libpython3.14.so"
+          test -f "$RUNNER_TEMP/peanuts-native-build/stage/lib/libdmsh_xlate.so"
+          test -f "$RUNNER_TEMP/peanuts-native-build/stage/lib/libSPIRV-Tools-shared.so"
+
+      - name: Configure Android SDK path
+        working-directory: engine/peanuts-native/android/app
+        run: |
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+
+      - name: Build debug APK with generic Peanuts host
+        working-directory: engine/peanuts-native/android/app
+        run: |
+          ./gradlew --no-daemon \
+            -PnxApp=peanuts \
+            -PnxGenericHost=true \
+            -PnxPackStage="$RUNNER_TEMP/peanuts-native-build/stage" \
+            assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TPOY-FEx-Peanuts-Native-debug
+          path: engine/peanuts-native/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
