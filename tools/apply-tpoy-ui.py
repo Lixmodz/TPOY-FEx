@@ -854,10 +854,10 @@ replace_once(hud,
 controls_painter = "android/app/src/main/java/dev/nxnative/android/ControlsPainter.java"
 replace_once(controls_painter,
     "edge.setStrokeWidth(dp);",
-    "edge.setStrokeWidth(Math.max(1.15f * dp, 1.0f));")
+    "edge.setStrokeWidth(1.45f * dp);")
 replace_once(controls_painter,
     "edge.setColor(argb(0.22f * clear(), 0xFFFFFF));",
-    "edge.setColor(argb(0.42f * clear(), 0xFFFFFF));")
+    "edge.setColor(argb(0.68f * clear(), 0xFFFFFF));")
 replace_once(controls_painter,
     "fill.setShadowLayer(2.5f * dp, 0, 1.5f * dp, argb(0.42f * Math.min(1, opacity / 0.7f), 0));",
     "fill.setShadowLayer(1.0f * dp, 0, 0.6f * dp, argb(0.24f * Math.min(1, opacity / 0.7f), 0));")
