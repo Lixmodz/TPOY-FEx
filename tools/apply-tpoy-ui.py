@@ -460,7 +460,7 @@ replace_once(prepare_dialog,
 
 replace_once(library,
     "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)",
-    "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)\\n                notifyTPOYReadyIfAvailable();\\n                autoLaunchTPOYReady();")
+    "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)\n                notifyTPOYReadyIfAvailable();\n                autoLaunchTPOYReady();")
 
 print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
 
