@@ -58,9 +58,27 @@ jobs:
         run: |
           set -euo pipefail
           ./android/ondevice/build.sh "$RUNNER_TEMP/peanuts-native-build" all
-          test -f "$RUNNER_TEMP/peanuts-native-build/stage/lib/libpython3.14.so"
-          test -f "$RUNNER_TEMP/peanuts-native-build/stage/lib/libdmsh_xlate.so"
-          test -f "$RUNNER_TEMP/peanuts-native-build/stage/lib/libSPIRV-Tools-shared.so"
+          STAGE="$RUNNER_TEMP/peanuts-native-build/stage"
+          # Match the complete stage contract enforced by android/app/build.gradle.
+          for file in \
+            lib/libpython3.14.so \
+            lib/libnxpack.so \
+            lib/libzbicdec.so \
+            lib/libcra.so \
+            lib/libdmsh_xlate.so \
+            lib/libSPIRV-Tools-shared.so \
+            python/lib/python3.14/os.py \
+            python/lib/python3.14/site-packages/lz4/frame/__init__.py \
+            python/lib/python3.14/site-packages/lz4/frame/_frame.cpython-314-aarch64-linux-android.so \
+            python/lib/python3.14/lib-dynload/_nxyaz0.cpython-314-aarch64-linux-android.so
+          do
+            if [[ ! -f "$STAGE/$file" ]]; then
+              echo "::error::Missing required Peanuts packer stage file: $file"
+              exit 1
+            fi
+          done
+          echo "Validated complete on-device packer stage:"
+          du -sh "$STAGE/lib" "$STAGE/python"
 
       - name: Configure Android SDK path
         working-directory: engine/peanuts-native/android/app
