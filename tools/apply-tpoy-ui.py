@@ -1003,83 +1003,83 @@ insert_once(game_activity,
         tpoyMenu.setTypeface(Typeface.DEFAULT_BOLD);
         tpoyMenu.setGravity(Gravity.CENTER);
         tpoyMenu.setClickable(true);
-        tpoyMenu.setBackground(new android.graphics.drawable.GradientDrawable() {{
+        tpoyMenu.setBackground(new android.graphics.drawable.GradientDrawable() {
             setColor(0xDD101010);
             setCornerRadius(12 * getResources().getDisplayMetrics().density);
             setStroke(Math.max(1, Math.round(getResources().getDisplayMetrics().density)), 0xFF00C853);
-        }});
+        });
         float tpoyDp = getResources().getDisplayMetrics().density;
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(Math.round(42 * tpoyDp), Math.round(42 * tpoyDp), Gravity.TOP | Gravity.LEFT);
         root.addView(tpoyMenu, tp);
         controls.onEditStart = () -> { panel.close(); InGamePanel.closeOne(); pausedView.setVisibility(View.GONE); tpoyMenu.setVisibility(View.GONE); };
         controls.onEditEnd = () -> { tpoyMenu.setVisibility(View.VISIBLE); if (paused) pausedView.setVisibility(View.VISIBLE); };
         android.content.SharedPreferences tpoyPrefs = getSharedPreferences("launcher", MODE_PRIVATE);
-        tpoyMenu.post(() -> {{
+        tpoyMenu.post(() -> {
             float savedX = tpoyPrefs.getFloat("tpoy_menu_x", -1f);
             float savedY = tpoyPrefs.getFloat("tpoy_menu_y", -1f);
             tpoyMenu.setX(savedX >= 0 ? Math.min(savedX, Math.max(0, root.getWidth() - tpoyMenu.getWidth())) : Math.max(0, root.getWidth() - tpoyMenu.getWidth() - 12 * tpoyDp));
             tpoyMenu.setY(savedY >= 0 ? Math.min(savedY, Math.max(0, root.getHeight() - tpoyMenu.getHeight())) : 28 * tpoyDp);
-        }});
-        tpoyMenu.setOnClickListener(v -> {{
-            String[] choices = {{"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")}};
+        });
+        tpoyMenu.setOnClickListener(v -> {
+            String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")};
             new AlertDialog.Builder(this).setTitle("TPOY-FEx")
-                    .setItems(choices, (dialog, which) -> {{
-                        if (which == 0) {{
-                            if (ScreenMode.fixed(titleId()) != null) {{
+                    .setItems(choices, (dialog, which) -> {
+                        if (which == 0) {
+                            if (ScreenMode.fixed(titleId()) != null) {
                                 Toast.makeText(this, "Este juego fija el modo de consola desde su perfil.", Toast.LENGTH_LONG).show();
                                 return;
-                            }}
-                            String[] modes = {{"Acoplado: hasta 1080p", "Portátil: hasta 720p, menor carga gráfica"}};
+                            }
+                            String[] modes = {"Acoplado: hasta 1080p", "Portátil: hasta 720p, menor carga gráfica"};
                             new AlertDialog.Builder(this).setTitle("Modo de consola")
-                                    .setSingleChoiceItems(modes, ScreenMode.mode(this, titleId()), (d, selected) -> {{
+                                    .setSingleChoiceItems(modes, ScreenMode.mode(this, titleId()), (d, selected) -> {
                                         ScreenMode.set(this, titleId(), selected);
                                         boolean liveApplied = Native.graphicsModeSet(-1, 1 - selected);
                                         if (!liveApplied) Toast.makeText(this, "Guardado. Se aplicará al iniciar el juego.", Toast.LENGTH_SHORT).show();
                                         else Toast.makeText(this, selected == 0 ? "Modo Acoplado activado" : "Modo Portátil activado", Toast.LENGTH_SHORT).show();
                                         d.dismiss();
-                                    }}).setNegativeButton("Cancelar", null).show();
-                        }} else if (which == 1) {{
-                            String[] pictureModes = {{"Ajustar", "Completo"}};
+                                    }).setNegativeButton("Cancelar", null).show();
+                        } else if (which == 1) {
+                            String[] pictureModes = {"Ajustar", "Completo"};
                             new AlertDialog.Builder(this).setTitle("Pantalla")
-                                    .setSingleChoiceItems(pictureModes, runStretch() ? 1 : 0, (d, selected) -> {{
+                                    .setSingleChoiceItems(pictureModes, runStretch() ? 1 : 0, (d, selected) -> {
                                         picture(selected == 1, runPictureSize());
                                         d.dismiss();
-                                    }}).setNegativeButton("Cancelar", null).show();
-                        }} else if (which == 2) {{
+                                    }).setNegativeButton("Cancelar", null).show();
+                        } else if (which == 2) {
                             controls.startEditLayout();
-                        }} else {{
+                        } else {
                             boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
                             tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
-                        }}
-                    }}).setNegativeButton("Cerrar", null).show();
-        }});
-        final float[] drag = {{-1f, -1f, 0f, 0f}};
-        final boolean[] moved = {{false}};
+                        }
+                    }).setNegativeButton("Cerrar", null).show();
+        });
+        final float[] drag = {-1f, -1f, 0f, 0f};
+        final boolean[] moved = {false};
         final int touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
-        tpoyMenu.setOnTouchListener((v, event) -> {{
+        tpoyMenu.setOnTouchListener((v, event) -> {
             int action = event.getActionMasked();
-            if (action == android.view.MotionEvent.ACTION_DOWN) {{
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
                 drag[0] = event.getRawX(); drag[1] = event.getRawY();
                 drag[2] = v.getX(); drag[3] = v.getY(); moved[0] = false;
                 return true;
-            }}
-            if (action == android.view.MotionEvent.ACTION_MOVE && drag[0] >= 0) {{
+            }
+            if (action == android.view.MotionEvent.ACTION_MOVE && drag[0] >= 0) {
                 float dx = event.getRawX() - drag[0], dy = event.getRawY() - drag[1];
                 if (!moved[0] && Math.hypot(dx, dy) > touchSlop) moved[0] = true;
-                if (moved[0]) {{
+                if (moved[0]) {
                     v.setX(Math.max(0, Math.min(drag[2] + dx, root.getWidth() - v.getWidth())));
                     v.setY(Math.max(0, Math.min(drag[3] + dy, root.getHeight() - v.getHeight())));
-                }}
+                }
                 return true;
-            }}
-            if (action == android.view.MotionEvent.ACTION_UP) {{
+            }
+            if (action == android.view.MotionEvent.ACTION_UP) {
                 if (moved[0]) tpoyPrefs.edit().putFloat("tpoy_menu_x", v.getX()).putFloat("tpoy_menu_y", v.getY()).apply();
                 else v.performClick();
                 drag[0] = -1f;
                 return true;
-            }}
-            if (action == android.view.MotionEvent.ACTION_CANCEL) {{ drag[0] = -1f; return true; }}
+            }
+            if (action == android.view.MotionEvent.ACTION_CANCEL) { drag[0] = -1f; return true; }
             return true;
-        }});
+        });
         // The original root.addView(panel, ...) anchor remains after this insertion.
         """)
