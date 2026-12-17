@@ -150,6 +150,10 @@ replace_once(driver_activity,
         pick.addView(chevron());
         files.addView(pick);""")
 
+replace_once(driver_activity,
+    "        if (focus != null) { View f = focus; f.post(f::requestFocus); focusSource = null; }",
+    "        // TPOY-FEx: no online source list to restore focus to.")
+
 setup_page = "android/app/src/main/java/dev/peanuts/ui/SetupPage.java"
 replace_once(setup_page,
     "    static boolean needed(Activity a) {",
