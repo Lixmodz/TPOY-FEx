@@ -119,6 +119,8 @@ jobs:
         run: |
           ./gradlew --no-daemon \
             -PnxApp=peanuts \
+            -PnxAppId=tpoyfex \
+            -PnxLabel=TPOY-FEx \
             -PnxGenericHost=true \
             -PnxPackStage="$RUNNER_TEMP/peanuts-native-build/stage" \
             assembleDebug
