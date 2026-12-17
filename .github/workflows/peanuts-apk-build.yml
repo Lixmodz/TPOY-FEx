@@ -44,8 +44,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -perm -u+x -print -quit)"
+          fi
+          if [[ -z "$SDKMANAGER" || ! -x "$SDKMANAGER" ]]; then
+            echo "::error::Android sdkmanager was not found under ANDROID_HOME=$ANDROID_HOME"
+            exit 1
+          fi
+
+          # sdkmanager can close stdin after accepting licenses; tolerate yes receiving SIGPIPE,
+          # but still fail if sdkmanager itself returns a non-zero status.
+          set +e
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          license_status=( "${PIPESTATUS[@]}" )
+          set -e
+          if [[ "${license_status[1]}" -ne 0 ]]; then
+            echo "::error::sdkmanager license acceptance failed (exit ${license_status[1]})"
+            exit "${license_status[1]}"
+          fi
+
+          "$SDKMANAGER" \
             "platform-tools" \
             "platforms;android-36" \
             "ndk;28.2.13676358" \
