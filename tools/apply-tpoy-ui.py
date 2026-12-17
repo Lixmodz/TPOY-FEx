@@ -906,3 +906,44 @@ replace_once(main,
                     if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
                     else pickNup();
                 }).setNegativeButton("Cancelar", null));""")
+
+
+# TPOY-FEx: in-game T menu. Keep the existing game controls and engine pipeline intact.
+game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+insert_once(game_activity,
+    "        root.addView(panel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));",
+    """        // TPOY-FEx: compact in-game settings launcher.
+        TextView tpoyMenu = new TextView(this);
+        tpoyMenu.setText("T");
+        tpoyMenu.setTextColor(Color.WHITE);
+        tpoyMenu.setTextSize(18);
+        tpoyMenu.setTypeface(Typeface.DEFAULT_BOLD);
+        tpoyMenu.setGravity(Gravity.CENTER);
+        tpoyMenu.setBackground(new android.graphics.drawable.GradientDrawable() {{
+            setColor(0xDD101010);
+            setCornerRadius(12 * getResources().getDisplayMetrics().density);
+            setStroke(Math.max(1, Math.round(getResources().getDisplayMetrics().density)), 0xFF00C853);
+        }});
+        float tpoyDp = getResources().getDisplayMetrics().density;
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(Math.round(42 * tpoyDp), Math.round(42 * tpoyDp), Gravity.TOP | Gravity.END);
+        tp.setMargins(0, Math.round(28 * tpoyDp), Math.round(12 * tpoyDp), 0);
+        root.addView(tpoyMenu, tp);
+        tpoyMenu.setOnClickListener(v -> {
+            String[] choices = {"Overlay FPS: " + (fps.getVisibility() == View.VISIBLE ? "Activado" : "Desactivado"),
+                    "Resolución: 720p", "Resolución: 1080p"};
+            new AlertDialog.Builder(this).setTitle("TPOY-FEx")
+                    .setItems(choices, (dialog, which) -> {
+                        if (which == 0) {
+                            boolean show = fps.getVisibility() != View.VISIBLE;
+                            fps.setVisibility(show ? View.VISIBLE : View.GONE);
+                            getSharedPreferences("launcher", MODE_PRIVATE).edit().putBoolean("tpoy_runtime_fps", show).apply();
+                        } else {
+                            int width = which == 1 ? 1280 : 1920;
+                            int height = which == 1 ? 720 : 1080;
+                            gameSurface.getHolder().setFixedSize(width, height);
+                            getSharedPreferences("launcher", MODE_PRIVATE).edit().putInt("tpoy_runtime_width", width).putInt("tpoy_runtime_height", height).apply();
+                            Toast.makeText(this, "Resolución solicitada: " + height + "p", Toast.LENGTH_SHORT).show();
+                        }
+                    }).setNegativeButton("Cerrar", null).show();
+        });
+        root.addView(panel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));""")
