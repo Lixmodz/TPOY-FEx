@@ -116,6 +116,29 @@ replace_once(side, "            t.setTextColor(on ? 0xFF000000 : 0xFFE8EAED);", 
 replace_once(side, "            t.setBackgroundColor(on ? FOCUS : 0);", "            t.setBackgroundColor(0x00000000); // TPOY-FEx minimal black tabs")
 replace_once(side, "        x.setTextColor(0xFFE8EAED);", "        x.setTextColor(0xFFFFFFFF); // TPOY-FEx white close label")
 
+# Remove both in-game swipe menus (left GameMenu and right quick SidePanel).
+game = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+replace_once(game,
+    "        controls.openSettings = panel::open;",
+    "        controls.openSettings = () -> {}; // TPOY-FEx: in-game swipe menus disabled")
+replace_once(game,
+    "        controls.onHome = () -> InGamePanel.toggle(this, false);   // the on-screen Home: the game menu, as a controller's Home opens it",
+    "        controls.onHome = () -> {}; // TPOY-FEx: no in-game menu")
+replace_once(game,
+    "        root.addView(handle, root.indexOfChild(panel), new FrameLayout.LayoutParams(Math.round(20 * dp), Math.round(140 * dp), Gravity.END | Gravity.TOP));",
+    "        // TPOY-FEx: right-edge swipe handle removed.")
+replace_once(game,
+    "        InGamePanel.attach(this, root, panel);   // PEANUTS: the game menu at the left (dev.peanuts.ingame.GameMenu) and its swipe in from the left edge",
+    "        // TPOY-FEx: left-edge game menu and swipe gesture removed.")
+replace_once(game,
+    "        panelHint(root);",
+    "        // TPOY-FEx: no hint for disabled in-game menus.")
+side = "android/app/src/main/java/dev/nxnative/android/SidePanel.java"
+replace_once(side,
+    "    void open() {",
+    "    void open() {\n        // TPOY-FEx: disable the right-side in-game quick menu entirely.\n        return;")
+
+
 # Launcher label shown by Android.
 replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">TPOY-FEx</string>')
 
