@@ -141,13 +141,26 @@ insert_once(lib_settings,
 insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", "    public static void pickFirmware(Activity a) { pickFirmwareSource(a); }\n\n")
 insert_once(library, "    static void buildAll(Activity a) {", "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
 replace_once(library,
-    "    private void tools(List<Row> rows, boolean any) {",
     """    private void tools(List<Row> rows, boolean any) {
-        // TPOY-FEx: remove the original Find/Sort/View/Build all bottom dock.
-        FrameLayout hiddenDockFrame = frame();
-        HomeDock hiddenDock = HomeDock.of(hiddenDockFrame);
-        if (hiddenDock != null) hiddenDock.shown(false);
-        return;
+        boolean docked = docked(), several = rows.size() > 1, canBuildAll = any && offersBuildAll(rows);
+        if (headerTools != null) headerTools.show(a, find, view, HomeViews.tools(any && !docked, several, !find.isEmpty(), canBuildAll));
+        FrameLayout f = frame();
+        HomeDock d = docked && any && f != null ? HomeDock.in(f) : HomeDock.of(f);
+        if (d == null) return;
+        if (d != dockOwner) {   // a new page, a new dock: its own buttons
+            dockOwner = d;
+            dockTools = new Tools(a, true);
+            d.buttons(dockTools.find, dockTools.sort, dockTools.view, dockTools.buildAll);
+        }
+        d.shown(docked && any);
+        if (docked && any) { dockTools.show(a, find, view, HomeViews.tools(true, several, !find.isEmpty(), canBuildAll)); d.follow(page()); }
+    }""",
+    """    private void tools(List<Row> rows, boolean any) {
+        // TPOY-FEx: hide original Find/Sort/View/Build all dock.
+        if (headerTools != null) headerTools.show(a, find, view, HomeViews.tools(false, false, false, false));
+        FrameLayout f = frame();
+        HomeDock d = HomeDock.of(f);
+        if (d != null) d.shown(false);
     }""")
 replace_once(main, "        Updater.onStart(this);", "        // TPOY-FEx: automatic GitHub release checks are disabled.")
 replace_once(side, "        sh.setBackgroundColor(0xF0202124);", "        sh.setBackgroundColor(0xFF000000); // TPOY-FEx black panel")
