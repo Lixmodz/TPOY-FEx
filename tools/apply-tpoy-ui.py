@@ -948,7 +948,7 @@ insert_once(game_activity,
                     .setItems(choices, (dialog, which) -> {
                         if (which == 0) {
                             tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", !overlayEnabled).apply();
-                            fpsTick();
+                            // The existing 500 ms overlay tick applies the switch without starting a second tick loop.
                         } else {
                             String label = which == 1 ? "720p" : "1080p";
                             String size = which == 1 ? "1280x720" : "1920x1080";
