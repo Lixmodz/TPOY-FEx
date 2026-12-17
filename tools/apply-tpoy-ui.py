@@ -333,4 +333,42 @@ replace_once(game, "        InGamePanel.attach(this, root, panel);   // PEANUTS:
 replace_once(game, "        panelHint(root);", "        // TPOY-FEx: no hint for disabled in-game menus.")
 replace_once(side, "    void open() {", "    void open() {\n        // TPOY-FEx: disable the right-side in-game quick menu entirely.\n        if (Boolean.TRUE.equals(Boolean.TRUE)) return;")
 replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">TPOY-FEx</string>')
+
+copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
+replace_once(copy,
+    'TextView t = Ui.small(a, "Reading the list of files…");',
+    'TextView t = Ui.small(a, "Leyendo la lista de archivos…");')
+replace_once(copy,
+    'AlertDialog d = Ui.sheet(a, "Copy into the app", t).setNegativeButton("Stop", (x, w) -> cancel[0] = true).setCancelable(false).show();',
+    'AlertDialog d = Ui.sheet(a, "Copiando", t).setNegativeButton("Cancelar", (x, w) -> cancel[0] = true).setCancelable(false).show();\n        tpoyWhiteCopyDialog(d, t);')
+replace_once(copy,
+    '                + "\\n\\nKeep the app open. The copy goes to the app\'s own storage, so it needs no All files access."; ',
+    '                ;')
+insert_once(copy,
+    '    private static final class Item {',
+    """    // TPOY-FEx: compact white copy-progress dialog with black text.
+    private static void tpoyWhiteCopyDialog(AlertDialog dialog, TextView progress) {
+        if (progress != null) progress.setTextColor(android.graphics.Color.BLACK);
+        android.view.Window window = dialog.getWindow();
+        if (window == null) return;
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
+        android.view.View decor = window.getDecorView();
+        tpoyWhiteCopyView(decor);
+        android.widget.TextView title = decor.findViewById(android.R.id.alertTitle);
+        if (title != null) title.setTextColor(android.graphics.Color.BLACK);
+        for (int which : new int[] {AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button button = dialog.getButton(which);
+            if (button != null) button.setTextColor(android.graphics.Color.BLACK);
+        }
+    }
+    private static void tpoyWhiteCopyView(android.view.View view) {
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(android.graphics.Color.BLACK);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) tpoyWhiteCopyView(group.getChildAt(i));
+        }
+    }
+
+""")
+
 print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
