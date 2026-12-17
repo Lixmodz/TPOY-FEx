@@ -1150,3 +1150,15 @@ replace_once(controls_painter,
         c.drawLine(x - k, y - k, x + k, y + k, bar);
         c.drawLine(x + k, y - k, x - k, y + k, bar);
     }""")
+
+# TPOY-FEx: the folder/firmware access popup keeps only Later and Open settings, in Spanish.
+lib_settings = "android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java"
+replace_once(lib_settings,
+    """    static void askAccess(Activity a, String why) {
+        new Sheet(a).setTitle("Allow file access").setMessage(why).setPositiveButton("Open settings", (d, w) -> openAccessSettings(a)).setNegativeButton("Later", null).show();
+    }""",
+    """    static void askAccess(Activity a, String why) {
+        new Sheet(a).setTitle(null)
+                .setPositiveButton("Abrir ajustes", (d, w) -> openAccessSettings(a))
+                .setNegativeButton("Más tarde", null).show();
+    }""")
