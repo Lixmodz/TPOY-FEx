@@ -817,7 +817,7 @@ insert_once(main,
                         addWithPack(item.game, item.id, item.pack.dir, null);
                         return;
                     }
-                    if ((item.found != null && item.found.error == null) || (item.found != null && item.found.otherBuild)) {
+                    if (item.dump || (item.found != null && item.found.error == null) || (item.found != null && item.found.otherBuild)) {
                         android.util.Log.i("nxnative", "[TPOY][NUP] showing original Prepare confirmation for selected collection, titleId=" + item.id);
                         Ondevice.prepare(this, item.game, false);
                         return;
