@@ -12,6 +12,16 @@ def replace_once(path: str, old: str, new: str) -> None:
         raise SystemExit(f"Expected exactly one match in {path}, found {n}: {old!r}")
     p.write_text(s.replace(old, new, 1), encoding="utf-8")
 
+def replace_all_lines_containing(path: str, needle: str, replacement: str) -> None:
+    p = ROOT / path
+    lines = p.read_text(encoding="utf-8").splitlines()
+    hits = [i for i, line in enumerate(lines) if needle in line]
+    if not hits:
+        raise SystemExit(f"Expected at least one line containing {needle!r} in {path}, found 0")
+    for i in hits:
+        lines[i] = replacement
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
 def replace_line_containing(path: str, needle: str, replacement: str) -> None:
     p = ROOT / path
     lines = p.read_text(encoding="utf-8").splitlines()
@@ -906,7 +916,7 @@ replace_line_containing(pack_service, 'if ((checking || checkRunning) && j == jo
 replace_line_containing(pack_service, 'b.setContentTitle((running ? "Building " + name', '        b.setContentTitle("");')
 replace_line_containing(pack_service, 'if (state.equals("done")) return b.setContentTitle(', '        if (state.equals("done")) return b.setContentTitle("").setContentText("").setAutoCancel(true).build();')
 replace_line_containing(pack_service, 'b.setContentText(again ? PackPolicy.HOT_AGAIN', '            b.setContentText("").setStyle(new Notification.BigTextStyle().bigText(pct + " %")).setSubText(pct + " %").setOngoing(true);')
-replace_line_containing(pack_service, '.setSubText("Step " + (i + 1) + " of " + Job.STEPS.length', '            // TPOY-FEx: omit notification detail text.')
+replace_all_lines_containing(pack_service, '.setSubText("Step " + (i + 1) + " of " + Job.STEPS.length', '            // TPOY-FEx: omit notification detail text.')
 replace_line_containing(pack_service, 'if (again) b.addAction(goOnAction)', '            // TPOY-FEx: notification has no text actions.')
 replace_line_containing(pack_service, 'else { b.addAction(pauseAction)', '            // TPOY-FEx: notification has no text actions.')
 replace_line_containing(pack_service, 'b.setContentText(j.stepText() + j.quietText())', '            b.setContentText("").setSubText(pct + " %").setOngoing(true);')
