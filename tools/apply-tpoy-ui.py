@@ -916,7 +916,7 @@ replace_line_containing(pack_service, 'if ((checking || checkRunning) && j == jo
 replace_line_containing(pack_service, 'b.setContentTitle((running ? "Building " + name', '        b.setContentTitle("");')
 replace_line_containing(pack_service, 'if (state.equals("done")) return b.setContentTitle(', '        if (state.equals("done")) return b.setContentTitle("").setContentText("").setAutoCancel(true).build();')
 replace_line_containing(pack_service, 'b.setContentText(again ? PackPolicy.HOT_AGAIN', '            b.setContentText("").setStyle(new Notification.BigTextStyle().bigText(pct + " %")).setSubText(pct + " %").setOngoing(true);')
-replace_all_lines_containing(pack_service, '.setSubText("Step " + (i + 1) + " of " + Job.STEPS.length', '            // TPOY-FEx: omit notification detail text.')
+# TPOY-FEx: the following targeted replacements blank the full notification lines without deleting them early.
 replace_line_containing(pack_service, 'if (again) b.addAction(goOnAction)', '            // TPOY-FEx: notification has no text actions.')
 replace_line_containing(pack_service, 'else { b.addAction(pauseAction)', '            // TPOY-FEx: notification has no text actions.')
 replace_line_containing(pack_service, 'b.setContentText(j.stepText() + j.quietText())', '            b.setContentText("").setSubText(pct + " %").setOngoing(true);')
