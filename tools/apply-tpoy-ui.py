@@ -866,25 +866,26 @@ replace_once(controls_painter,
 # TPOY-FEx: black-and-yellow styling for the Game source picker only.
 insert_once(main,
     "    /** Add game: the dump is a folder (base/, updates/) or one .nup file (NUP.md); the user says which, then the system picker opens for it */",
-    """    private void showTpoyGameSourceSheet(dev.peanuts.ui.Sheet sheet) {
+    """    private void tintTpoySheetText(android.view.View view, int color) {
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(color);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) tintTpoySheetText(group.getChildAt(i), color);
+        }
+    }
+
+    private void showTpoyGameSourceSheet(dev.peanuts.ui.Sheet sheet) {
         android.app.AlertDialog dialog = sheet.show();
-        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
+        android.view.Window window = dialog.getWindow();
+        if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
         int yellow = 0xFFFFD54F;
-        android.widget.TextView title = dialog.findViewById(android.R.id.title);
-        if (title != null) title.setTextColor(yellow);
+        tintTpoySheetText(dialog.getWindow().getDecorView(), yellow);
         android.widget.ListView choices = dialog.getListView();
         if (choices != null) {
             choices.setBackgroundColor(android.graphics.Color.BLACK);
             choices.setDivider(new android.graphics.drawable.ColorDrawable(0xFF292929));
             choices.setDividerHeight(1);
-            choices.post(() -> {
-                for (int i = 0; i < choices.getChildCount(); i++) {
-                    android.view.View child = choices.getChildAt(i);
-                    if (child instanceof android.widget.TextView) {
-                        ((android.widget.TextView) child).setTextColor(yellow);
-                    }
-                }
-            });
+            choices.post(() -> tintTpoySheetText(choices, yellow));
         }
         for (int which : new int[] {android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEGATIVE, android.app.AlertDialog.BUTTON_NEUTRAL}) {
             android.widget.Button button = dialog.getButton(which);
