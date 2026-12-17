@@ -374,4 +374,19 @@ insert_once(copy,
 
 """)
 
+
+prepare_dialog = "android/app/src/ondevice/java/dev/nxnative/android/Ondevice.java"
+replace_once(prepare_dialog,
+    """            dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
+            box.text(text);
+            box.add(Ui.details(a, where), dev.peanuts.ui.Sheet.LABEL);
+            box.group(Ui.small(a, "Have a pack made elsewhere (on a computer, or exported from another phone)?"));
+            AlertDialog[] d = new AlertDialog[1];
+            box.under(Ui.button(a, "Use an existing pack…", Ui.Kind.SOFT, v -> { d[0].dismiss(); a.pickPackFor(r.dump, r.titleId); }));
+            box.under(Ui.button(a, "Import pack…", Ui.Kind.SOFT, v -> { d[0].dismiss(); PackUi.importPick(a, a.cardFor(r.dump, r.titleId)); }));
+            d[0] = Ui.sheet(a, "Prepare " + prof.name + "?", box).setPositiveButton("Prepare", (x, w) -> go.run()).setNegativeButton("Cancel", null).show();""",
+    """            // TPOY-FEx: minimal confirmation; keep only the two actions and the original build callback.
+            new dev.peanuts.ui.Sheet(a).setPositiveButton("Preparar", (x, w) -> go.run())
+                    .setNegativeButton("Cancelar", null).show();""")
+
 print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
