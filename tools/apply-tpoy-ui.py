@@ -374,8 +374,6 @@ insert_once(copy,
         window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
         android.view.View decor = window.getDecorView();
         tpoyWhiteCopyView(decor);
-        android.widget.TextView title = decor.findViewById(android.R.id.alertTitle);
-        if (title != null) title.setTextColor(android.graphics.Color.BLACK);
         for (int which : new int[] {AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEUTRAL}) {
             android.widget.Button button = dialog.getButton(which);
             if (button != null) button.setTextColor(android.graphics.Color.BLACK);
