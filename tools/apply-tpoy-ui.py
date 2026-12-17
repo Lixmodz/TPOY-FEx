@@ -303,8 +303,8 @@ replace_once(side, "            t.setBackgroundColor(on ? FOCUS : 0);", "       
 replace_once(side, "        x.setTextColor(0xFFE8EAED);", "        x.setTextColor(0xFFFFFFFF); // TPOY-FEx white close label")
 driver_activity = "android/app/src/main/java/dev/peanuts/ui/DriverActivity.java"
 replace_once(driver_activity,
-    `        PUi.add(content, PUi.body(this, "System is the phone's own driver. A custom one can make a game run faster or look right, and another game worse. "
-                + (gameTitleId != null ? "Your choice applies to this game on its next start." : "Your choice applies to games using the app default.")), 4);`,
+    """        PUi.add(content, PUi.body(this, "System is the phone's own driver. A custom one can make a game run faster or look right, and another game worse. "
+                + (gameTitleId != null ? "Your choice applies to this game on its next start." : "Your choice applies to games using the app default.")), 4);""",
     "        // TPOY-FEx: explanatory paragraph removed.")
 
 replace_once(driver_activity,
