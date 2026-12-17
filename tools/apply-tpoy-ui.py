@@ -895,17 +895,13 @@ insert_once(main,
 
     /** Add game: the dump is a folder (base/, updates/) or one .nup file (NUP.md); the user says which, then the system picker opens for it */""")
 replace_once(main,
-    """.setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
+    """        new dev.peanuts.ui.Sheet(this).setTitle("Add game: your dump is…")
+                .setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
                     if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
                     else pickNup();
                 })
                 .setNegativeButton("Cancel", null).show();""",
-    """.setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
-                    if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
-                    else pickNup();
-                })
-                .setNegativeButton("Cancelar", null);
-        showTpoyGameSourceSheet(new dev.peanuts.ui.Sheet(this).setTitle("Seleccionar Game")
+    """        showTpoyGameSourceSheet(new dev.peanuts.ui.Sheet(this).setTitle("Seleccionar Game")
                 .setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
                     if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
                     else pickNup();
