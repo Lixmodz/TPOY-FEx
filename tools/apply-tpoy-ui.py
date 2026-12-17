@@ -78,7 +78,7 @@ new_home = """    private void buildHome(LinearLayout content) {
     private void homeAction(LinearLayout content, String label, Runnable action) {
         Button b = new Button(this);
         b.setText(label);
-        b.setTextAllCaps(false);
+        b.setAllCaps(false);
         b.setTextColor(0xFF111111);
         b.setTextSize(16);
         b.setTypeface(null, android.graphics.Typeface.BOLD);
