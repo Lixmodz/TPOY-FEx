@@ -271,35 +271,35 @@ replace_once(main,
                 .setNegativeButton("Cancel", null).show();
     }""",
     """    private void addWithoutAccess() {
-        android.app.AlertDialog dialog = new dev.peanuts.ui.Sheet(this).setTitle("Add game")
+        android.app.AlertDialog dialog = new dev.peanuts.ui.Sheet(this)
                 .setAdapter(new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1,
-                        new String[] {"Archivo .nsp", "Carpeta .nup"}) {
+                        new String[] {"Folder", ".nup"}) {
                     @Override public android.view.View getView(int position, android.view.View convertView, android.view.ViewGroup parent) {
                         android.widget.TextView item = (android.widget.TextView) super.getView(position, convertView, parent);
-                        item.setTextColor(android.graphics.Color.BLACK);
-                        item.setBackgroundColor(android.graphics.Color.WHITE);
+                        item.setTextColor(0xFFFFD54F);
+                        item.setBackgroundColor(android.graphics.Color.BLACK);
                         item.setPadding(48, 32, 32, 32);
                         return item;
                     }
                 }, (d, w) -> {
-                    if (w == 0) pickNupHere();
-                    else if (w == 1) { dev.peanuts.ui.Toasts.makeText(this, "Pick your dump folder", Toast.LENGTH_LONG).show(); GameCopy.pickTree(this); }
+                    if (w == 0) { dev.peanuts.ui.Toasts.makeText(this, "Selecciona la carpeta del juego", Toast.LENGTH_LONG).show(); GameCopy.pickTree(this); }
+                    else if (w == 1) pickNupHere();
                 })
                 .setNegativeButton("Cancelar", null).show();
-        // TPOY-FEx: white compact picker with only the two requested options.
+        // TPOY-FEx: black compact picker with yellow text and only two choices.
         android.view.Window window = dialog.getWindow();
-        if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
+        if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
         styleTpoyChoice(dialog.getWindow() == null ? null : dialog.getWindow().getDecorView());
         for (int which : new int[] {android.app.AlertDialog.BUTTON_NEGATIVE, android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEUTRAL}) {
             android.widget.Button button = dialog.getButton(which);
-            if (button != null) button.setTextColor(android.graphics.Color.BLACK);
+            if (button != null) button.setTextColor(0xFFFFD54F);
         }
     }
 
     private void styleTpoyChoice(android.view.View view) {
         if (view == null) return;
-        view.setBackgroundColor(android.graphics.Color.WHITE);
-        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(android.graphics.Color.BLACK);
+        view.setBackgroundColor(android.graphics.Color.BLACK);
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(0xFFFFD54F);
         if (view instanceof android.view.ViewGroup) {
             android.view.ViewGroup group = (android.view.ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) styleTpoyChoice(group.getChildAt(i));
