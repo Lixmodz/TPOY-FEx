@@ -36,7 +36,18 @@ old_home = """    private void buildHome(LinearLayout content) {
         // PEANUTS end
         content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 44), "Peanuts Native", Prefs.buildId(), trailing)));   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // PEANUTS: rebrand; homeHeader: the build line is no focus stop
         dev.peanuts.ui.BottomScreen.home(this, () -> page(true));   // PEANUTS: bottom screen (dev.peanuts.ui.BottomScreen)
-        Ondevice.attach(this, content, content.getChildCount());   // a game being prepared and its progress (hidden when there is none)
+        // TPOY-FEx: replace the old cover/name card with one launch button.
+        tpoyPlayButton = new Button(this);
+        tpoyPlayButton.setText("Jugar");
+        tpoyPlayButton.setAllCaps(false);
+        tpoyPlayButton.setTextSize(17);
+        tpoyPlayButton.setTypeface(null, android.graphics.Typeface.BOLD);
+        tpoyPlayButton.setOnClickListener(v -> dev.peanuts.ui.Library.playLatestReady(this));
+        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58));
+        playLp.topMargin = dp(10);
+        content.addView(tpoyPlayButton, playLp);
+        refreshTpoyPlayButton();
+        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(this::refreshTpoyPlayButton));   // a game being prepared and its progress (hidden when there is none)
         fixGap(content, Ui.GAP);
         gameBox = new LinearLayout(this);
         gameBox.setOrientation(LinearLayout.VERTICAL);
@@ -67,6 +78,19 @@ new_home = """    private void buildHome(LinearLayout content) {
         gameBox.setVisibility(View.GONE);
         content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
         refresh();
+    }
+
+    private void refreshTpoyPlayButton() {
+        if (tpoyPlayButton == null) return;
+        boolean ready = dev.peanuts.ui.Library.hasTPOYReadyGame();
+        tpoyPlayButton.setEnabled(ready);
+        tpoyPlayButton.setText("Jugar");
+        tpoyPlayButton.setTextColor(ready ? 0xFF111111 : 0xFF888888);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(ready ? 0xFFFFFFFF : 0xFFF0F0F0);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), ready ? 0xFF222222 : 0xFFAAAAAA);
+        tpoyPlayButton.setBackground(bg);
     }
 
     private Button homeAction(LinearLayout content, String label, Runnable action) {
@@ -457,7 +481,8 @@ print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
 
 # TPOY-FEx: replace the upstream Games grid with tappable cover/name-only cards.
 replace_once(main,
-    "    private LinearLayout gameBox;   // the game cards (refresh)",
+    "    private LinearLayout gameBox;   // the game cards (refresh)
+    private Button tpoyPlayButton;   // TPOY-FEx: one Play button for the latest completed game",
     "    private LinearLayout gameBox;   // visible TPOY-FEx cover/name launcher\n    private LinearLayout engineGameBox;   // hidden upstream game model")
 replace_once(main,
     """        gameBox.setOrientation(LinearLayout.VERTICAL);
