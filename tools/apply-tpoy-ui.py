@@ -847,3 +847,17 @@ replace_once(hud,
     """            Row r = row(0, "FPS", !fresh ? "--" : rate[3] == 1 || rate[3] == 2 ? fmt("%.0f→%.0f", rate[0], rate[1]) : fmt("%.0f", rate[0]), -1, pace);
             r.color = 0xFF00C853;   // TPOY-FEx: always green FPS text.
             r.big = true;""")
+
+
+# TPOY-FEx: Yuzu-inspired visual skin for the existing Peanuts touch controls.
+# Keep the exact control IDs, touch hitboxes, positions and host input mapping unchanged.
+controls_painter = "android/app/src/main/java/dev/nxnative/android/ControlsPainter.java"
+replace_once(controls_painter,
+    "edge.setStrokeWidth(dp);",
+    "edge.setStrokeWidth(Math.max(1.15f * dp, 1.0f));")
+replace_once(controls_painter,
+    "edge.setColor(argb(0.22f * clear(), 0xFFFFFF));",
+    "edge.setColor(argb(0.42f * clear(), 0xFFFFFF));")
+replace_once(controls_painter,
+    "fill.setShadowLayer(2.5f * dp, 0, 1.5f * dp, argb(0.42f * Math.min(1, opacity / 0.7f), 0));",
+    "fill.setShadowLayer(1.0f * dp, 0, 0.6f * dp, argb(0.24f * Math.min(1, opacity / 0.7f), 0));")
