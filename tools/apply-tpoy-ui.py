@@ -861,3 +861,51 @@ replace_once(controls_painter,
 replace_once(controls_painter,
     "fill.setShadowLayer(2.5f * dp, 0, 1.5f * dp, argb(0.42f * Math.min(1, opacity / 0.7f), 0));",
     "fill.setShadowLayer(1.0f * dp, 0, 0.6f * dp, argb(0.24f * Math.min(1, opacity / 0.7f), 0));")
+
+
+# TPOY-FEx: black-and-yellow styling for the Game source picker only.
+insert_once(main,
+    "    /** Add game: the dump is a folder (base/, updates/) or one .nup file (NUP.md); the user says which, then the system picker opens for it */",
+    """    private void showTpoyGameSourceSheet(dev.peanuts.ui.Sheet sheet) {
+        android.app.AlertDialog dialog = sheet.show();
+        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
+        int yellow = 0xFFFFD54F;
+        android.widget.TextView title = dialog.findViewById(android.R.id.title);
+        if (title != null) title.setTextColor(yellow);
+        android.widget.ListView choices = dialog.getListView();
+        if (choices != null) {
+            choices.setBackgroundColor(android.graphics.Color.BLACK);
+            choices.setDivider(new android.graphics.drawable.ColorDrawable(0xFF292929));
+            choices.setDividerHeight(1);
+            choices.post(() -> {
+                for (int i = 0; i < choices.getChildCount(); i++) {
+                    android.view.View child = choices.getChildAt(i);
+                    if (child instanceof android.widget.TextView) {
+                        ((android.widget.TextView) child).setTextColor(yellow);
+                    }
+                }
+            });
+        }
+        for (int which : new int[] {android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEGATIVE, android.app.AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button button = dialog.getButton(which);
+            if (button != null) button.setTextColor(yellow);
+        }
+    }
+
+    /** Add game: the dump is a folder (base/, updates/) or one .nup file (NUP.md); the user says which, then the system picker opens for it */""")
+replace_once(main,
+    """.setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
+                    if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
+                    else pickNup();
+                })
+                .setNegativeButton("Cancel", null).show();""",
+    """.setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
+                    if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
+                    else pickNup();
+                })
+                .setNegativeButton("Cancelar", null);
+        showTpoyGameSourceSheet(new dev.peanuts.ui.Sheet(this).setTitle("Seleccionar Game")
+                .setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
+                    if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
+                    else pickNup();
+                }).setNegativeButton("Cancelar", null));""")
