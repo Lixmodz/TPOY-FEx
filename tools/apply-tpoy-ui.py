@@ -54,6 +54,8 @@ new_home = """    private void buildHome(LinearLayout content) {
         brand.setTypeface(null, android.graphics.Typeface.BOLD);
         brand.setGravity(Gravity.CENTER);
         Ui.add(content, brand, 8);
+        // TPOY-FEx: keep Peanuts Native preparation progress attached to the new home screen.
+        Ondevice.attach(this, content, content.getChildCount());
 
         homeAction(content, "ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
         homeAction(content, "Driver", () -> dev.peanuts.ui.DriverActivity.open(this));
