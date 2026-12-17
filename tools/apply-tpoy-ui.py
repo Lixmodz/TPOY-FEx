@@ -1098,3 +1098,55 @@ replace_once(main,
                 .setNegativeButton("Más tarde", null).show();
         return true;
     }""")
+
+# TPOY-FEx: transparent overlay, battery temperature only, and green readings.
+hud = "android/app/src/main/java/dev/peanuts/overlay/Hud.java"
+replace_once(hud,
+    """        android.graphics.drawable.Drawable now = view.getBackground();
+        if ((pill || table) && !(now instanceof PillBg && ((PillBg) now).radius == radius)) view.setBackground(new PillBg(radius));
+        else if (!pill && !table && now instanceof PillBg) {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(0x80000000);
+            bg.setCornerRadius(3 * dp);
+            view.setBackground(bg);
+        }""",
+    """        view.setBackgroundColor(android.graphics.Color.TRANSPARENT);""")
+replace_once(hud,
+    "            int col = lv == 2 ? RED : lv == 1 ? dev.peanuts.ingame.Look.BAD : dev.peanuts.ingame.Look.YELLOW;",
+    "            int col = 0xFF00C853;")
+replace_once(hud,
+    """                put(d, (lv > 0 && !Float.isNaN(batTemp) ? String.format(Locale.ROOT, "%.0f° ", batTemp) : "") + batLevel + "%" + FrameStats.powerText(w, charging), secondary(lv), SECONDARY_SIZE, false);""",
+    """                put(d, Float.isNaN(batTemp) ? "--°" : String.format(Locale.ROOT, "%.0f°", batTemp), 0xFF00C853, SECONDARY_SIZE, false);""")
+
+controls_painter = "android/app/src/main/java/dev/nxnative/android/ControlsPainter.java"
+replace_once(controls_painter,
+    """    /** The show / hide button: the same look, quieter; on: the controls are shown (a pad outline), off: hidden (struck through) */
+    void toggle(Canvas c, float x, float y, float r, boolean on) {
+        float t = on ? 1f : 0.7f;
+        fill.setShader(null);
+        fill.setShadowLayer(0, 0, 0, 0);
+        fill.setColor(argb(0.38f * t, Colors.DARK));
+        c.drawCircle(x, y, r, fill);
+        edge.setColor(argb(0.22f * t, 0xFFFFFF));
+        c.drawCircle(x, y, r, edge);
+        bar.setColor(argb(0.75f * t, 0xFFFFFF));
+        bar.setStrokeWidth(Math.max(1.5f, 1.4f * dp));
+        rect.set(x - r * 0.55f, y - r * 0.28f, x + r * 0.55f, y + r * 0.32f);
+        c.drawRoundRect(rect, r * 0.28f, r * 0.28f, bar);
+        if (!on) c.drawLine(x - r * 0.6f, y + r * 0.6f, x + r * 0.6f, y - r * 0.6f, bar);
+    }""",
+    """    /** TPOY-FEx: the show/hide control uses a clear X symbol. */
+    void toggle(Canvas c, float x, float y, float r, boolean on) {
+        float t = on ? 1f : 0.7f;
+        fill.setShader(null);
+        fill.setShadowLayer(0, 0, 0, 0);
+        fill.setColor(argb(0.38f * t, Colors.DARK));
+        c.drawCircle(x, y, r, fill);
+        edge.setColor(argb(0.22f * t, 0xFFFFFF));
+        c.drawCircle(x, y, r, edge);
+        bar.setColor(argb(0.95f * t, 0xFFFFFF));
+        bar.setStrokeWidth(Math.max(2f, 2f * dp));
+        float k = r * 0.34f;
+        c.drawLine(x - k, y - k, x + k, y + k, bar);
+        c.drawLine(x + k, y - k, x - k, y + k, bar);
+    }""")
