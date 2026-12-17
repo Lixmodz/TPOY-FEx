@@ -207,7 +207,7 @@ replace_once(library,
     "            pushBuild();\n        }\n    }; }",
     """            if (ok) {
                 saveTPOYReady(a, b.titleId);
-                queueTPOYAutoLaunch(a, b.titleId);
+                // TPOY-FEx: wait for the user to tap Jugar; do not auto-launch.
                 if (tpoyBuildReadyListener != null) tpoyBuildReadyListener.run();
             }
             pushBuild();
