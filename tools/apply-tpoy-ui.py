@@ -197,7 +197,8 @@ insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", " 
 insert_once(library, "    static void buildAll(Activity a) {", "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
 insert_once(library,
     "    private static Build build;",
-    """    private static final String TPOY_PREFS = "tpoy_fex_launcher";
+    """    private static final String TPOY_ONLY_TITLE_ID = "010035F022078000";
+    private static final String TPOY_PREFS = "tpoy_fex_launcher";
     private static final String TPOY_LAST_READY_ID = "last_ready_title_id";
     private static Runnable tpoyBuildReadyListener;
     private static String tpoyPendingAutoLaunchId;
