@@ -902,7 +902,7 @@ replace_once(controls_painter,
     '    private float fillA(int rgb) { return Math.min(1, (rgb == Colors.NONE ? 0.8f : 1.25f) * opacity); }',
     '    private float fillA(int rgb) { return Math.min(0.78f, (rgb == Colors.NONE ? 0.72f : 1.10f) * opacity); }')
 replace_once(controls_painter,
-    '        fill.setColor(held ? argb(0.93f * clear(), 0xFFFFFF) : argb(fillA(rgb), rgb == Colors.NONE ? Colors.DARK : rgb));',
+    '        fill.setColor(held ? argb(0.88f * clear(), 0xFFFFFF) : argb(fillA(rgb), rgb == Colors.NONE ? 0x202127 : rgb));',
     '        fill.setColor(held ? argb(0.88f * clear(), 0xFFFFFF) : argb(fillA(rgb), rgb == Colors.NONE ? 0x202127 : rgb));')
 replace_once(controls_painter,
     '    private int inkFor(int rgb, boolean held) { return held || Colors.darkInk(rgb) ? argb(0.95f * clear(), DARK_INK) : argb(0.95f * clear(), 0xFFFFFF); }',
@@ -1281,7 +1281,7 @@ replace_once(touch_controls,
 # Controller palette: graphite controls, subtle dark edge, white lettering, blue-violet pressed feedback.
 controls_painter = "android/app/src/main/java/dev/nxnative/android/ControlsPainter.java"
 replace_once(controls_painter,
-    '    private float fillA(int rgb) { return Math.min(1, (rgb == Colors.NONE ? 0.8f : 1.25f) * opacity); }',
+    '    private float fillA(int rgb) { return Math.min(0.78f, (rgb == Colors.NONE ? 0.72f : 1.10f) * opacity); }',
     '    private float fillA(int rgb) { return Math.min(0.96f, 0.96f * opacity); }')
 replace_once(controls_painter,
     """    private void base(int rgb, boolean held) {
