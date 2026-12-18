@@ -1,0 +1,2031 @@
+#!/usr/bin/env python3
+"""Apply TPOY-FEx launcher and quick-panel branding to the pinned Peanuts Native source."""
+from pathlib import Path
+import shutil
+
+REPO = Path(__file__).resolve().parents[1]
+ROOT = REPO / "engine" / "peanuts-native"
+brand_asset = REPO / "assets" / "dragon_ball_sparking_zero.png"
+brand_target = ROOT / "android/app/src/main/res/drawable-nodpi/dragon_ball_sparking_zero.png"
+background_asset = REPO / "assets" / "tpoy_home_background.png"
+background_target = ROOT / "android/app/src/main/res/drawable-nodpi/tpoy_home_background.png"
+loading_video_asset = REPO / "assets" / "tpoy_loading_background.mp4"
+loading_video_target = ROOT / "android/app/src/main/res/raw/tpoy_loading_background.mp4"
+if not brand_asset.is_file():
+    raise SystemExit(f"Missing launcher logo asset: {brand_asset}")
+if not background_asset.is_file():
+    raise SystemExit(f"Missing launcher background asset: {background_asset}")
+brand_target.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(brand_asset, brand_target)
+shutil.copy2(background_asset, background_target)
+if not loading_video_asset.is_file():
+    raise SystemExit(f"Missing loading background video: {loading_video_asset}")
+loading_video_target.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(loading_video_asset, loading_video_target)
+
+def replace_once(path: str, old: str, new: str) -> None:
+    p = ROOT / path
+    s = p.read_text(encoding="utf-8")
+    n = s.count(old)
+    if n != 1:
+        raise SystemExit(f"Expected exactly one match in {path}, found {n}: {old!r}")
+    p.write_text(s.replace(old, new, 1), encoding="utf-8")
+
+def replace_all_lines_containing(path: str, needle: str, replacement: str) -> None:
+    p = ROOT / path
+    lines = p.read_text(encoding="utf-8").splitlines()
+    hits = [i for i, line in enumerate(lines) if needle in line]
+    if not hits:
+        raise SystemExit(f"Expected at least one line containing {needle!r} in {path}, found 0")
+    for i in hits:
+        lines[i] = replacement
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+def replace_line_containing(path: str, needle: str, replacement: str) -> None:
+    p = ROOT / path
+    lines = p.read_text(encoding="utf-8").splitlines()
+    hits = [i for i, line in enumerate(lines) if needle in line]
+    if len(hits) != 1:
+        raise SystemExit(f"Expected one line containing {needle!r} in {path}, found {len(hits)}")
+    lines[hits[0]] = replacement
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+def insert_once(path: str, anchor: str, addition: str) -> None:
+    p = ROOT / path
+    s = p.read_text(encoding="utf-8")
+    if s.count(anchor) != 1:
+        raise SystemExit(f"Expected exactly one insertion anchor in {path}: {anchor!r}")
+    p.write_text(s.replace(anchor, addition + anchor, 1), encoding="utf-8")
+
+main = "android/app/src/main/java/dev/nxnative/android/MainActivity.java"
+game_copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
+side = "android/app/src/main/java/dev/nxnative/android/SidePanel.java"
+lib_settings = "android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java"
+library = "android/app/src/main/java/dev/peanuts/ui/Library.java"
+strings = "android/app/src/main/res/values/strings.xml"
+
+replace_once(main, "        bananas.stopWhenIdle();   // Home stops drawing while nobody uses it (dev.peanuts.ui.Ambient)",
+             "        bananas.stopWhenIdle();   // TPOY-FEx keeps the upstream view object but hides its decorative background.\n        frame.setBackgroundColor(0xFF030817);\n        getWindow().setNavigationBarColor(0xFF030817);\n        getWindow().getDecorView().setSystemUiVisibility(getWindow().getDecorView().getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);\n        bananas.setVisibility(View.GONE);")
+old_home = """    private void buildHome(LinearLayout content) {
+        overlayRow = null;
+        // PEANUTS begin: one bar at the top right (dev.peanuts.ui.HomeBar): the library's Find, Sort, View and Build all and the app's update
+        // (dev.peanuts.ui.Library.headerTools; on a phone held upright the library's are the dock's), then FAQ and Settings. Screens off is on the Builds page, where builds are
+        LinearLayout trailing = dev.peanuts.ui.Library.headerTools(this);
+        headerButtons(trailing);
+        // PEANUTS end
+        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 44), "Peanuts Native", Prefs.buildId(), trailing)));   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // PEANUTS: rebrand; homeHeader: the build line is no focus stop
+        dev.peanuts.ui.BottomScreen.home(this, () -> page(true));   // PEANUTS: bottom screen (dev.peanuts.ui.BottomScreen)
+        Ondevice.attach(this, content, content.getChildCount());   // a game being prepared and its progress (hidden when there is none)
+        fixGap(content, Ui.GAP);
+        gameBox = new LinearLayout(this);
+        gameBox.setOrientation(LinearLayout.VERTICAL);
+        Ui.add(content, gameBox, 16);
+        refresh();
+    }"""
+new_home = """    private void buildHome(LinearLayout content) {
+        overlayRow = null;
+        android.graphics.Bitmap homeBitmap = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.tpoy_home_background);
+        android.graphics.drawable.BitmapDrawable homeImage = new android.graphics.drawable.BitmapDrawable(getResources(), homeBitmap) {
+            private final android.graphics.Rect src = new android.graphics.Rect();
+            private final android.graphics.RectF dst = new android.graphics.RectF();
+            @Override public void draw(android.graphics.Canvas canvas) {
+                android.graphics.Rect bounds = getBounds();
+                if (homeBitmap == null || bounds.isEmpty()) return;
+                float scale = Math.max(bounds.width() / (float) homeBitmap.getWidth(),
+                                       bounds.height() / (float) homeBitmap.getHeight());
+                float width = homeBitmap.getWidth() * scale;
+                float height = homeBitmap.getHeight() * scale;
+                float left = bounds.left + (bounds.width() - width) / 2f;
+                float top = bounds.top + (bounds.height() - height) / 2f;
+                dst.set(left, top, left + width, top + height);
+                canvas.drawBitmap(homeBitmap, null, dst, getPaint());
+            }
+        };
+        android.graphics.drawable.ColorDrawable homeShade = new android.graphics.drawable.ColorDrawable(0x55000812);
+        content.setBackground(new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[] {homeImage, homeShade}));
+        content.setPadding(dp(18), dp(26), dp(18), dp(24));
+        android.widget.ImageView brand = new android.widget.ImageView(this);
+        brand.setImageResource(R.drawable.dragon_ball_sparking_zero);
+        brand.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        brand.setAdjustViewBounds(true);
+        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(170));
+        brandLp.bottomMargin = dp(18);
+        content.addView(brand, brandLp);
+        Ondevice.attach(this, content, content.getChildCount());
+
+        homeAction(content, "🔑   ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
+        homeAction(content, "⚙️   Driver", () -> dev.peanuts.ui.DriverActivity.open(this));
+        homeAction(content, "📁   Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
+        homeAction(content, "🎮   Game", this::addGame);
+
+        tpoyPlayButton = new Button(this);
+        tpoyPlayButton.setText("JUGAR");
+        tpoyPlayButton.setAllCaps(false);
+        tpoyPlayButton.setTextSize(23);
+        tpoyPlayButton.setTypeface(null, android.graphics.Typeface.BOLD);
+        tpoyPlayButton.setTextColor(0xFFFFE7A0);
+        tpoyPlayButton.setShadowLayer(dp(8), 0, 0, 0xFFFFB300);
+        tpoyPlayButton.setOnClickListener(v -> dev.peanuts.ui.Library.playLatestReady(this));
+        styleTPOYHomeButton(tpoyPlayButton, true);
+        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(76));
+        playLp.topMargin = dp(34);
+        content.addView(tpoyPlayButton, playLp);
+        refreshTpoyPlayButton();
+        dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(this::refreshTpoyPlayButton));
+
+        gameBox = new LinearLayout(this);
+        gameBox.setOrientation(LinearLayout.VERTICAL);
+        gameBox.setVisibility(View.GONE);
+        content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
+        refresh();
+    }"""
+replace_once(main, old_home, new_home)
+
+# TPOY-FEx: no photo picker button on the home screen.
+
+replace_once(lib_settings,
+    """        Sheet.Body box = new Sheet.Body(a);
+        AlertDialog[] d = new AlertDialog[1];
+        box.text("Pick the folder your firmware is extracted into, or a firmware .zip (its NCA files flat inside, stored or deflated).");
+        box.text(KEYS_FIRMWARE_GUIDANCE);
+        box.row(new PUi.Setting(a, "📁", "Folder", v -> { d[0].dismiss(); pickFolder(a, REQ_FIRMWARE, "Pick your firmware folder"); }).chevron(a).view);
+        box.row(new PUi.Setting(a, "🗜️", "Zip file", v -> { d[0].dismiss(); pickFile(a, REQ_FIRMWARE_ZIP, "Pick your firmware zip", "application/zip"); }).chevron(a).view);
+        d[0] = PUi.sheet(a, "Firmware", box).setPositiveButton("Cancel", null).show();""",
+    """        Sheet.Body box = new Sheet.Body(a);
+        AlertDialog[] d = new AlertDialog[1];
+        // TPOY-FEx: compact choices only; preserve the original folder and ZIP pickers.
+        box.row(new PUi.Setting(a, "📁", "Folder", v -> { d[0].dismiss(); pickFolder(a, REQ_FIRMWARE, "Pick your firmware folder"); }).chevron(a).view);
+        box.row(new PUi.Setting(a, "🗜️", "Zip", v -> { d[0].dismiss(); pickFile(a, REQ_FIRMWARE_ZIP, "Pick your firmware zip", "application/zip"); }).chevron(a).view);
+        d[0] = PUi.sheet(a, "Firmware", box).setPositiveButton("Cancel", null).show();
+        styleTpoyFirmwareDialog(a, d[0]);""")
+insert_once(lib_settings,
+    "    static void pickFirmwareSource(Activity a) {",
+    """    private static void styleTpoyFirmwareDialog(Activity a, AlertDialog d) {
+        if (d == null) return;
+        android.view.Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
+            int width = a.getResources().getDisplayMetrics().widthPixels - (int)(a.getResources().getDisplayMetrics().density * 72);
+            w.setLayout(Math.max(240, width), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        android.view.View decor = d.getWindow() == null ? null : d.getWindow().getDecorView();
+        if (decor != null) styleTpoyFirmwareView(decor, a);
+        for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button b = d.getButton(which);
+            if (b != null) b.setTextColor(android.graphics.Color.BLACK);
+        }
+    }
+
+    private static void styleTpoyFirmwareView(android.view.View v, Activity a) {
+        v.setBackgroundColor(android.graphics.Color.WHITE);
+        if (v instanceof android.widget.TextView) {
+            android.widget.TextView t = (android.widget.TextView) v;
+            t.setTextColor(android.graphics.Color.BLACK);
+            if (t.getTextSize() > 18 * a.getResources().getDisplayMetrics().scaledDensity)
+                t.setTextSize(18);
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) styleTpoyFirmwareView(g.getChildAt(i), a);
+        }
+    }
+
+""")
+insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", "    public static void pickFirmware(Activity a) { pickFirmwareSource(a); }\n\n")
+insert_once(library, "    static void buildAll(Activity a) {", "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
+insert_once(library,
+    "    private static Build build;",
+    """    private static final String TPOY_ONLY_TITLE_ID = "010035F022078000";
+    private static final String TPOY_PREFS = "tpoy_fex_launcher";
+    private static final String TPOY_LAST_READY_ID = "last_ready_title_id";
+    private static Runnable tpoyBuildReadyListener;
+    private static String tpoyPendingAutoLaunchId;
+    private static void queueTPOYAutoLaunch(Activity activity, String titleId) {
+        if (activity == null || titleId == null || titleId.isEmpty()) return;
+        tpoyPendingAutoLaunchId = titleId;
+        Library l = current;
+        if (l != null && l.a == activity && !l.scanning) l.autoLaunchTPOYReady();
+    }
+    private void autoLaunchTPOYReady() {
+        String id = tpoyPendingAutoLaunchId;
+        if (id == null || current != this || !inFront) return;
+        for (Row r : rows()) {
+            if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {
+                tpoyPendingAutoLaunchId = null;
+                play(r);
+                return;
+            }
+        }
+    }
+    private static void saveTPOYReady(Context context, String titleId) {
+        if (context != null && titleId != null && !titleId.isEmpty())
+            context.getSharedPreferences(TPOY_PREFS, Context.MODE_PRIVATE).edit().putString(TPOY_LAST_READY_ID, titleId).apply();
+    }
+    private static String savedTPOYReady(Context context) {
+        return context.getSharedPreferences(TPOY_PREFS, Context.MODE_PRIVATE).getString(TPOY_LAST_READY_ID, null);
+    }
+    public static boolean hasTPOYReadyGame() {
+        Library l = current;
+        if (l == null) return false;
+        String id = savedTPOYReady(l.a);
+        for (Row r : l.rows()) {
+            if (r.status() != READY || r.game == null) continue;
+            if (id == null || id.equalsIgnoreCase(r.id())) return true;
+        }
+        // A game prepared by an earlier app build may not have a saved TPOY ID yet.
+        for (Row r : l.rows()) if (r.status() == READY && r.game != null) return true;
+        return false;
+    }
+    private static void notifyTPOYReadyIfAvailable() {
+        if (tpoyBuildReadyListener != null && hasTPOYReadyGame()) tpoyBuildReadyListener.run();
+    }
+    public static void setTPOYBuildReadyListener(Runnable listener) {
+        tpoyBuildReadyListener = listener;
+        if (listener != null) notifyTPOYReadyIfAvailable();
+    }
+    public static void playLatestReady(Activity a) {
+        Library l = current;
+        if (l == null || l.a != a) {
+            Toasts.makeText(a, "Abre la pantalla principal e inténtalo de nuevo.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String id = savedTPOYReady(a);
+        List<Row> readyRows = l.rows();
+        if (id != null) {
+            for (Row r : readyRows) {
+                if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {
+                    l.play(r);
+                    return;
+                }
+            }
+        }
+        // Fallback: let the button launch a game that was already prepared before TPOY-FEx stored its last-ready ID.
+        for (int i = readyRows.size() - 1; i >= 0; i--) {
+            Row r = readyRows.get(i);
+            if (r.status() == READY && r.game != null) {
+                saveTPOYReady(a, r.id());
+                l.play(r);
+                return;
+            }
+        }
+        Toasts.makeText(a, "El juego aún no aparece como listo. Actualizando la biblioteca…", Toast.LENGTH_LONG).show();
+        l.scan();
+    }
+
+""")
+replace_once(library,
+    "                if (inFront) { Haptics.play(anchor(), Haptics.Word.DONE); popReady = b.titleId; popReadyAt = android.os.SystemClock.uptimeMillis(); }",
+    "                if (inFront) Haptics.play(anchor(), Haptics.Word.DONE); popReady = b.titleId; popReadyAt = android.os.SystemClock.uptimeMillis();")
+replace_once(library,
+    "            pushBuild();\n        }\n    }; }",
+    """            if (ok) {
+                saveTPOYReady(a, b.titleId);
+                // TPOY-FEx: wait for the user to tap Jugar; do not auto-launch.
+                if (tpoyBuildReadyListener != null) tpoyBuildReadyListener.run();
+            }
+            pushBuild();
+        }
+    }; }""")
+replace_once(library,
+    """    private void tools(List<Row> rows, boolean any) {
+        boolean docked = docked(), several = rows.size() > 1, canBuildAll = any && offersBuildAll(rows);
+        if (headerTools != null) headerTools.show(a, find, view, HomeViews.tools(any && !docked, several, !find.isEmpty(), canBuildAll));
+        FrameLayout f = frame();
+        HomeDock d = docked && any && f != null ? HomeDock.in(f) : HomeDock.of(f);
+        if (d == null) return;
+        if (d != dockOwner) {   // a new page, a new dock: its own buttons
+            dockOwner = d;
+            dockTools = new Tools(a, true);
+            d.buttons(dockTools.find, dockTools.sort, dockTools.view, dockTools.buildAll);
+        }
+        d.shown(docked && any);
+        if (docked && any) { dockTools.show(a, find, view, HomeViews.tools(true, several, !find.isEmpty(), canBuildAll)); d.follow(page()); }
+    }""",
+    """    private void tools(List<Row> rows, boolean any) {
+        // TPOY-FEx: hide original Find/Sort/View/Build all dock.
+        if (headerTools != null) headerTools.show(a, find, view, HomeViews.tools(false, false, false, false));
+        FrameLayout f = frame();
+        HomeDock d = HomeDock.of(f);
+        if (d != null) d.shown(false);
+    }""")
+replace_once(main,
+    """    private void addWithoutAccess() {
+        new dev.peanuts.ui.Sheet(this).setTitle("Add game: your dump is…")
+                .setItems(new String[] {"A .nup or .nsp file (used where it is)", "A dump folder (copied into the app: a folder needs All files access to be read where it is)",
+                        "Allow All files access"}, (d, w) -> {
+                    if (w == 0) pickNupHere();
+                    else if (w == 1) { dev.peanuts.ui.Toasts.makeText(this, "Pick your dump folder (with base/, and updates/ if any)", Toast.LENGTH_LONG).show(); GameCopy.pickTree(this); }
+                    else openAccessSettings();
+                })
+                .setNegativeButton("Cancel", null).show();
+    }""",
+    """    private void addWithoutAccess() {
+        android.app.AlertDialog dialog = new dev.peanuts.ui.Sheet(this)
+                .setTitle(null)
+                .setAdapter(new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1,
+                        new String[] {"Folder", ".nup"}) {
+                    @Override public android.view.View getView(int position, android.view.View convertView, android.view.ViewGroup parent) {
+                        android.widget.TextView item = (android.widget.TextView) super.getView(position, convertView, parent);
+                        item.setTextColor(0xFFFFD54F);
+                        item.setBackgroundColor(android.graphics.Color.BLACK);
+                        item.setPadding(48, 32, 32, 32);
+                        return item;
+                    }
+                }, (d, w) -> {
+                    if (w == 0) { dev.peanuts.ui.Toasts.makeText(this, "Selecciona la carpeta del juego", Toast.LENGTH_LONG).show(); GameCopy.pickTree(this); }
+                    else if (w == 1) pickNupHere();
+                })
+                .setNegativeButton("Cancelar", null).show();
+        // TPOY-FEx: black compact picker with yellow text and only two choices.
+        android.view.Window window = dialog.getWindow();
+        if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
+        styleTpoyChoice(dialog.getWindow() == null ? null : dialog.getWindow().getDecorView());
+        for (int which : new int[] {android.app.AlertDialog.BUTTON_NEGATIVE, android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button button = dialog.getButton(which);
+            if (button != null) button.setTextColor(0xFFFFD54F);
+        }
+    }
+
+    private void styleTpoyChoice(android.view.View view) {
+        if (view == null) return;
+        view.setBackgroundColor(android.graphics.Color.BLACK);
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(0xFFFFD54F);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleTpoyChoice(group.getChildAt(i));
+        }
+    }""")
+replace_once(main, "        Updater.onStart(this);", "        // TPOY-FEx: automatic GitHub release checks are disabled.")
+replace_once(side, "        sh.setBackgroundColor(0xF0202124);", "        sh.setBackgroundColor(0xFF000000); // TPOY-FEx black panel")
+replace_once(side, "        tabs.setBackgroundColor(0xFF2D2E31);", "        tabs.setBackgroundColor(0xFF000000); // TPOY-FEx black tab strip")
+replace_once(side, "    private static final int FOCUS = 0xFFFFD54F;", "    private static final int FOCUS = 0xFFFFFFFF; // TPOY-FEx white focus")
+replace_once(side, "            t.setTextColor(on ? 0xFF000000 : 0xFFE8EAED);", "            t.setTextColor(0xFFFFFFFF); // TPOY-FEx white labels")
+replace_once(side, "            t.setBackgroundColor(on ? FOCUS : 0);", "            t.setBackgroundColor(0x00000000); // TPOY-FEx minimal black tabs")
+replace_once(side, "        x.setTextColor(0xFFE8EAED);", "        x.setTextColor(0xFFFFFFFF); // TPOY-FEx white close label")
+driver_activity = "android/app/src/main/java/dev/peanuts/ui/DriverActivity.java"
+replace_once(driver_activity,
+    """        PUi.add(content, PUi.body(this, "System is the phone's own driver. A custom one can make a game run faster or look right, and another game worse. "
+                + (gameTitleId != null ? "Your choice applies to this game on its next start." : "Your choice applies to games using the app default.")), 4);""",
+    "        // TPOY-FEx: concise driver screen.")
+replace_once(driver_activity,
+    '        PUi.add(content, PUi.section(this, "On this phone"), PUi.SECTION_GAP);',
+    '        // TPOY-FEx: remove decorative section heading.')
+replace_once(driver_activity,
+    """        PUi.add(content, PUi.section(this, "Add a driver"), PUi.SECTION_GAP);
+        String family = DriverMatch.family(gpu);
+        if (gpu != null) PUi.add(content, PUi.small(this, "This phone's GPU is " + gpu + ". "
+                + (family == null ? "Check each release's supported GPUs."
+                : family.equals(DriverMatch.MALI) ? MaliDriver.hint()
+                : "Look for drivers made for Adreno " + family + ".")), 8);
+        LinearLayout sources = PUi.add(content, PUi.listCard(this), 8);
+        String[][] all = new String[0][];
+        try { all = DriverPort.sources(); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver sources: " + e); }
+        View focus = null;
+        for (String[] s : all) {
+            String about = ABOUT.get(s[0]);
+            LinearLayout r = row(s[1], (about != null ? about + "\\n" : "") + "github.com/" + s[0], v -> openSource(s));
+            r.addView(chevron());
+            sources.addView(r);
+            if (s[0].equals(focusSource)) focus = r;
+        }
+
+        PUi.add(content, PUi.section(this, "From a file"), PUi.SECTION_GAP);
+        LinearLayout files = PUi.add(content, PUi.listCard(this), 8);
+        List<File> zips = new ArrayList<>();
+        try { zips = DriverPort.zips(this); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver zips: " + e); }
+        for (File z : zips) {
+            LinearLayout r = row(z.getName(), "In the app's driver folder.", null);
+            Button b = PUi.button(this, "Install", PUi.Kind.TONAL, v -> installFile(z.getName(), () -> DriverPort.install(this, z)));
+            b.setEnabled(!installing);
+            r.addView(b);
+            files.addView(r);
+        }
+        LinearLayout pick = row("Pick a zip file", "A driver zip with its meta.json, from anywhere on the phone.", v -> pickZip());
+        pick.addView(chevron());
+        files.addView(pick);""",
+    """        // TPOY-FEx: retain only the local ZIP picker; omit online source catalog and explanations.
+        LinearLayout files = PUi.add(content, PUi.listCard(this), 8);
+        LinearLayout pick = row("Seleccionar ZIP", "", v -> pickZip());
+        pick.addView(chevron());
+        files.addView(pick);""")
+replace_once(driver_activity,
+    "        if (focus != null) { View f = focus; f.post(f::requestFocus); focusSource = null; }",
+    "        // TPOY-FEx: no remote source list.")
+replace_once(driver_activity,
+    "        frame.addView(new BananaBackgroundView(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));",
+    "        frame.setBackgroundColor(Color.BLACK);")
+replace_once(driver_activity,
+    "        if (source == null) main(); else sourcePage();",
+    """        if (source == null) main(); else sourcePage();
+        styleTpoyDriverPage();""")
+insert_once(driver_activity, "    private void render() {",
+    """    private void styleTpoyDriverPage() {
+        content.setBackgroundColor(Color.BLACK);
+        styleTpoyDriverTree(content);
+    }
+    private void styleTpoyDriverTree(View view) {
+        if (view instanceof TextView) ((TextView) view).setTextColor(0xFFFFD54F);
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleTpoyDriverTree(group.getChildAt(i));
+        }
+        view.setBackgroundColor(Color.BLACK);
+    }
+
+""")
+setup_page = "android/app/src/main/java/dev/peanuts/ui/SetupPage.java"
+replace_once(setup_page,
+    "    static boolean needed(Activity a) {",
+    """    static boolean needed(Activity a) {
+        // TPOY-FEx: bypass Peanuts Native first-run wizard; launch straight into the custom home.
+        PeanutsPrefs.setupDone(a, true);
+        return false;
+    }
+
+    private static boolean legacyNeeded(Activity a) {""")
+
+game = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+replace_once(game, "        controls.openSettings = panel::open;", "        controls.openSettings = () -> {}; // TPOY-FEx: in-game swipe menus disabled")
+replace_once(game, "        controls.onHome = () -> InGamePanel.toggle(this, false);   // the on-screen Home: the game menu, as a controller's Home opens it", "        controls.onHome = () -> {}; // TPOY-FEx: no in-game menu")
+replace_once(game, "        root.addView(handle, root.indexOfChild(panel), new FrameLayout.LayoutParams(Math.round(20 * dp), Math.round(140 * dp), Gravity.END | Gravity.TOP));", "        // TPOY-FEx: right-edge swipe handle removed.")
+replace_once(game, "        InGamePanel.attach(this, root, panel);   // PEANUTS: the game menu at the left (dev.peanuts.ingame.GameMenu) and its swipe in from the left edge", "        // TPOY-FEx: left-edge game menu and swipe gesture removed.")
+replace_once(game, "        panelHint(root);", "        // TPOY-FEx: no hint for disabled in-game menus.")
+replace_once(side, "    void open() {", "    void open() {\n        // TPOY-FEx: disable the right-side in-game quick menu entirely.\n        if (Boolean.TRUE.equals(Boolean.TRUE)) return;")
+replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">Tpoy-Fex</string>')
+
+copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
+replace_once(copy,
+    'TextView t = Ui.small(a, "Reading the list of files…");',
+    'TextView t = Ui.small(a, "Leyendo la lista de archivos…");')
+replace_once(copy,
+    'AlertDialog d = Ui.sheet(a, "Copy into the app", t).setNegativeButton("Stop", (x, w) -> cancel[0] = true).setCancelable(false).show();',
+    'AlertDialog d = Ui.sheet(a, "Copiando", t).setNegativeButton("Cancelar", (x, w) -> cancel[0] = true).setCancelable(false).show();\n        tpoyWhiteCopyDialog(d, t);')
+replace_once(copy,
+    '                + "\\n\\nKeep the app open. The copy goes to the app\'s own storage, so it needs no All files access.";',
+    '                ;')
+insert_once(copy,
+    '    private static final class Item {',
+    """    // TPOY-FEx: compact white copy-progress dialog with black text.
+    private static void tpoyWhiteCopyDialog(AlertDialog dialog, TextView progress) {
+        if (progress != null) progress.setTextColor(android.graphics.Color.BLACK);
+        android.view.Window window = dialog.getWindow();
+        if (window == null) return;
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
+        android.view.View decor = window.getDecorView();
+        tpoyWhiteCopyView(decor);
+        for (int which : new int[] {AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button button = dialog.getButton(which);
+            if (button != null) button.setTextColor(android.graphics.Color.BLACK);
+        }
+    }
+    private static void tpoyWhiteCopyView(android.view.View view) {
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(android.graphics.Color.BLACK);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) tpoyWhiteCopyView(group.getChildAt(i));
+        }
+    }
+
+""")
+
+
+prepare_dialog = "android/app/src/ondevice/java/dev/nxnative/android/Ondevice.java"
+replace_once(prepare_dialog,
+    """            d[0] = Ui.sheet(a, "Prepare " + prof.name + "?", box).setPositiveButton("Prepare", (x, w) -> go.run()).setNegativeButton("Cancel", null).show();""",
+    """            // TPOY-FEx: compact black confirmation; retain upstream pack selection and build flow.
+            box.removeAllViews();
+            AlertDialog prepDialog = Ui.sheet(a, "Preparar " + prof.name + "?", box)
+                    .setPositiveButton("Preparar", (x, w) -> go.run())
+                    .setNegativeButton("Cancelar", null).create();
+            prepDialog.setOnShowListener(shown -> {
+                android.view.Window window = prepDialog.getWindow();
+                if (window != null) {
+                    window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+                    window.setLayout(Math.min((int)(a.getResources().getDisplayMetrics().density * 300),
+                            a.getResources().getDisplayMetrics().widthPixels - (int)(a.getResources().getDisplayMetrics().density * 48)),
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                }
+                for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+                    android.widget.Button action = prepDialog.getButton(which);
+                    if (action != null) action.setTextColor(0xFFFFD54F);
+                }
+            });
+            prepDialog.show();""")
+
+
+replace_once(library,
+    "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)",
+    "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)\n                notifyTPOYReadyIfAvailable();\n                autoLaunchTPOYReady();")
+
+print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
+
+
+# TPOY-FEx: replace the upstream Games grid with tappable cover/name-only cards.
+replace_once(main,
+    "    private LinearLayout gameBox;   // the game cards (refresh)",
+    "    private LinearLayout gameBox;   // visible TPOY-FEx cover/name launcher\n    private LinearLayout engineGameBox;   // hidden upstream game model\n    private Button tpoyPlayButton;   // TPOY-FEx Play action")
+replace_once(main,
+    """        gameBox.setOrientation(LinearLayout.VERTICAL);
+        gameBox.setVisibility(View.GONE);
+        content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
+        refresh();""",
+    """        gameBox.setOrientation(LinearLayout.VERTICAL);
+        Ui.add(content, gameBox, 16);
+        engineGameBox = new LinearLayout(this);
+        engineGameBox.setOrientation(LinearLayout.VERTICAL);
+        engineGameBox.setVisibility(View.GONE);
+        content.addView(engineGameBox, new LinearLayout.LayoutParams(0, 0));
+        refresh();""")
+insert_once(main,
+    "    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }",
+    """    private void styleTPOYDialogView(View view) {
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(0xFFFFD54F);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleTPOYDialogView(group.getChildAt(i));
+        }
+    }
+
+""")
+insert_once(main,
+    "    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }",
+    """    private void homeAction(LinearLayout content, String label, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextColor(0xFFF4F8FF);
+        button.setTextSize(19);
+        button.setTypeface(null, android.graphics.Typeface.BOLD);
+        button.setShadowLayer(dp(5), 0, 0, 0xFF00D9FF);
+        styleTPOYHomeButton(button, false);
+        button.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(74));
+        lp.topMargin = dp(18);
+        content.addView(button, lp);
+    }
+
+    private void styleTPOYHomeButton(Button button, boolean mainAction) {
+        float radius = dp(13);
+        android.graphics.drawable.GradientDrawable normal = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0xFF123B58, 0xFF071B35, 0xFF102B49});
+        normal.setCornerRadius(radius);
+        normal.setStroke(dp(2), 0xFF43E8FF);
+        android.graphics.drawable.GradientDrawable pressed = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0xFFFFF1A8, 0xFFFFB300, 0xFFFF7A00});
+        pressed.setCornerRadius(radius);
+        pressed.setStroke(dp(3), 0xFFFFE66D);
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_pressed}, pressed);
+        states.addState(new int[] {android.R.attr.state_focused}, pressed);
+        states.addState(new int[] {}, normal);
+        android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0xAAFFD54F), states, null);
+        button.setBackground(ripple);
+        button.setPadding(dp(14), dp(8), dp(14), dp(8));
+        button.setElevation(dp(mainAction ? 12 : 7));
+        button.setMinHeight(dp(mainAction ? 76 : 74));
+        button.setOnTouchListener((v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.975f).scaleY(0.975f).translationZ(dp(3)).setDuration(90).start();
+            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
+                    || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).translationZ(0).setDuration(150).start();
+            }
+            return false;
+        });
+    }
+
+    private void refreshTpoyPlayButton() {
+        if (tpoyPlayButton == null) return;
+        tpoyPlayButton.setEnabled(!games.isEmpty());
+        tpoyPlayButton.setAlpha(games.isEmpty() ? 0.45f : 1f);
+    }
+
+""")
+replace_once(main, "        games.addAll(Game.load(this));",
+             "        games.addAll(Game.load(this));\n        refreshTpoyPlayButton();")
+replace_once(main, "        if (gameBox == null) return;", "        if (gameBox == null || engineGameBox == null) return;")
+replace_once(main,
+    """        gameBox.removeAllViews();
+        dev.peanuts.ui.Library.fill(this, gameBox, games, Ondevice.cardView(), Ondevice::shows, this::gameCard, this::manage, this::refresh);   // PEANUTS: the library is Home's game list (the cover grid, the Building filter with the build card and the progress card)""",
+    """        engineGameBox.removeAllViews();
+        dev.peanuts.ui.Library.fill(this, engineGameBox, games, Ondevice.cardView(), Ondevice::shows, this::gameCard, this::manage, this::refresh);
+        dev.peanuts.ui.Library.showTPOYGames(this, gameBox);""")
+
+insert_once(library,
+    "    private static final String TPOY_PREFS =",
+    """    private static LinearLayout tpoyGamesHost;
+
+    /** TPOY-FEx: keep the engine game model for Build and Jugar, but do not render game cards on Home. */
+    public static void showTPOYGames(Activity activity, LinearLayout host) {
+        tpoyGamesHost = host;
+        host.removeAllViews();
+        host.setVisibility(View.GONE);
+    }
+
+    private static void renderTPOYGames() {
+        LinearLayout host = tpoyGamesHost;
+        if (host == null) return;
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            UI.post(Library::renderTPOYGames);
+            return;
+        }
+        host.removeAllViews();
+        host.setVisibility(View.GONE);
+    }
+
+""")
+replace_once(library,
+    "                    icons.put(id, b);\n                    BottomScreen.icon(id, b);",
+    "                    icons.put(id, b);\n                    BottomScreen.icon(id, b);\n                    renderTPOYGames();")
+replace_once(library,
+    "UI.post(() -> { icons.put(x.titleId, b); BottomScreen.icon(x.titleId, b); TextView tile = tiles.get(x.titleId);",
+    "UI.post(() -> { icons.put(x.titleId, b); BottomScreen.icon(x.titleId, b); renderTPOYGames(); TextView tile = tiles.get(x.titleId);")
+
+
+# TPOY-FEx app identity: cheerful bubble mascot and display name.
+manifest = "android/app/src/main/AndroidManifest.xml"
+replace_once(manifest, 'android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"')
+replace_once(manifest, 'android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher"')
+# Create the bubble mascot as a native vector asset (no external runtime dependency).
+bubble = ROOT / "android/app/src/main/res/drawable/tpoy_bubble.xml"
+bubble.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFEAFBFF" android:strokeColor="#FF5634D2" android:strokeWidth="4"
+        android:pathData="M54,7 C28,7 8,27 8,53 C8,79 28,100 54,100 C80,100 100,79 100,53 C100,27 80,7 54,7 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M23,25 C29,14 42,12 48,17 C39,19 31,25 27,34 Z"/>
+    <path android:fillColor="#FFFF8DB8" android:pathData="M17,60 C17,54 23,51 29,53 C36,55 36,63 30,66 C23,69 17,66 17,60 Z"/>
+    <path android:fillColor="#FFFF8DB8" android:pathData="M79,60 C79,54 85,51 91,53 C98,55 98,63 92,66 C85,69 79,66 79,60 Z"/>
+    <path android:fillColor="#FF17121F" android:pathData="M30,43 C30,35 36,30 42,32 C47,34 48,40 47,44 C44,39 40,37 36,39 C33,40 32,42 30,46 Z"/>
+    <path android:fillColor="#FF17121F" android:pathData="M61,43 C61,35 67,30 73,32 C78,34 79,40 78,44 C75,39 71,37 67,39 C64,40 63,42 61,46 Z"/>
+    <path android:fillColor="#FF17121F" android:pathData="M36,55 C36,48 43,46 54,46 C65,46 72,50 72,57 C72,68 64,78 54,78 C44,78 36,67 36,55 Z"/>
+    <path android:fillColor="#FFFF5A9B" android:pathData="M42,64 C49,67 59,67 66,63 C64,73 59,77 54,77 C48,77 44,72 42,64 Z"/>
+</vector>
+""", encoding="utf-8")
+
+foreground = "android/app/src/main/res/drawable/ic_launcher_foreground.xml"
+replace_once(foreground,
+    '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@drawable/ic_banana_happy" />\n    <item android:drawable="@drawable/ic_launcher_badge" />\n</layer-list>',
+    '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@drawable/tpoy_bubble" />\n</layer-list>')
+colors = "android/app/src/main/res/values/colors.xml"
+replace_once(colors, '<color name="ic_launcher_background">#FF1E5B3A</color>',
+             '<color name="ic_launcher_background">#FF5422C8</color>')
+
+
+# TPOY-FEx: remove the first-run in-game menu layout question.
+const_layout = "android/app/src/main/java/dev/peanuts/ui/LayoutChoice.java"
+replace_once(const_layout,
+    "        if (asked || setupRun || a.isFinishing() || PeanutsPrefs.menuLayoutPicked(a) || PeanutsPrefs.menuLayoutAsked(a) >= TIMES) return;",
+    "        // TPOY-FEx: no layout-choice popup; store the default and continue silently.\n        if (!PeanutsPrefs.menuLayoutPicked(a)) PeanutsPrefs.menuLayoutPick(a, PeanutsPrefs.LAYOUT_TWO);\n        if (asked || setupRun || a.isFinishing() || PeanutsPrefs.menuLayoutPicked(a) || PeanutsPrefs.menuLayoutAsked(a) >= TIMES) return;")
+
+# TPOY-FEx: compact Key picker, black background and yellow text.
+replace_once(lib_settings,
+    """    public static void pickKeys(Activity a) {
+        Sheet.Body box = new Sheet.Body(a);
+        box.text(KEYS_FIRMWARE_GUIDANCE);
+        PUi.sheet(a, "Firmware and keys", box)
+                .setPositiveButton("Choose keys", (d, w) -> pickFile(a, REQ_KEYS, "Pick your prod.keys"))
+                .setNegativeButton("Cancel", null).show();
+    }""",
+    """    public static void pickKeys(Activity a) {
+        Sheet.Body box = new Sheet.Body(a);
+        AlertDialog dialog = PUi.sheet(a, "Key", box)
+                .setPositiveButton("Elegir Key", (d, w) -> pickFile(a, REQ_KEYS, "Selecciona tu prod.keys"))
+                .setNegativeButton("Cancelar", null).show();
+        styleTpoyKeyDialog(a, dialog);
+    }
+
+    private static void styleTpoyKeyDialog(Activity a, AlertDialog dialog) {
+        if (dialog == null) return;
+        android.view.Window window = dialog.getWindow();
+        if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
+        android.view.View decor = window == null ? null : window.getDecorView();
+        styleTpoyKeyView(decor);
+        for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button button = dialog.getButton(which);
+            if (button != null) button.setTextColor(0xFFFFD54F);
+        }
+    }
+
+    private static void styleTpoyKeyView(android.view.View view) {
+        if (view == null) return;
+        view.setBackgroundColor(android.graphics.Color.BLACK);
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(0xFFFFD54F);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleTpoyKeyView(group.getChildAt(i));
+        }
+    }""")
+
+# TPOY-FEx: shader preparation screen shows only a yellow progress line and percentage.
+prepare_cover = "android/app/src/main/java/dev/peanuts/ui/PrepareCover.java"
+replace_once(prepare_cover,
+    """    private final Peanut peanut;
+    private final ProgressBar bar;
+    private final TextView count;
+    private final BananaBackgroundView back;""",
+    """    private final ProgressBar bar;
+    private final TextView count;""")
+replace_once(prepare_cover,
+    """        setClickable(true);   // nothing under it takes a touch
+        setBackgroundColor(PUi.col(a, R.color.bn_bg));
+        back = new BananaBackgroundView(a);
+        addView(back, new LayoutParams(-1, -1));
+        back.setRunning(true);
+
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        int pad = PUi.dp(a, 24);
+        col.setPadding(pad, pad, pad, pad);
+
+        // The cover, the peanut over its lower right corner (alone and larger when the game has no cover yet)
+        Bitmap icon = cover(a, titleId);
+        int side = PUi.dp(a, 176), nut = PUi.dp(a, icon != null ? 104 : 140), out = PUi.dp(a, 44);
+        FrameLayout art = new FrameLayout(a);
+        if (icon != null) {
+            ImageView img = new ImageView(a);
+            img.setImageBitmap(icon);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            final float r = PUi.dp(a, 18);
+            img.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); } });
+            img.setClipToOutline(true);
+            img.setElevation(PUi.dp(a, 6));
+            LayoutParams ip = new LayoutParams(side, side);
+            ip.rightMargin = out; ip.bottomMargin = out * 2 / 3;
+            art.addView(img, ip);
+        }
+        peanut = new Peanut(a);
+        // on a round card of its own, so it reads on any cover
+        peanut.setBackground(PUi.round(PUi.col(a, R.color.bn_card), nut / 2f, PUi.col(a, R.color.bn_banana_deep), PUi.dp(a, 3)));
+        peanut.setElevation(PUi.dp(a, 10));
+        art.addView(peanut, new LayoutParams(nut, nut, icon != null ? Gravity.BOTTOM | Gravity.END : Gravity.CENTER));
+        col.addView(art, new LinearLayout.LayoutParams(-2, -2));
+
+        if (name != null && !name.isEmpty() && !"null".equals(name)) {
+            TextView title = PUi.text(a, name, 22, R.color.bn_text, 700);
+            title.setGravity(Gravity.CENTER);
+            title.setMaxLines(2);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(PUi.dp(a, 420), -2);
+            tp.topMargin = PUi.dp(a, 18);
+            col.addView(title, tp);
+        }
+        bar = Strip.of(a, PUi.col(a, R.color.bn_card_stroke), false);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(PUi.dp(a, 340), -2);
+        bp.topMargin = PUi.dp(a, 16);
+        col.addView(bar, bp);
+        count = PUi.text(a, "Preparing shaders", 15, R.color.bn_text, 500);
+        count.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
+        cp.topMargin = PUi.dp(a, 10);
+        col.addView(count, cp);
+        TextView drv = PUi.text(a, driver == null ? "For the system's graphics driver" : "For the graphics driver " + driver, 14, R.color.bn_text_2, 500);
+        drv.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-2, -2);
+        dp.topMargin = PUi.dp(a, 6);
+        col.addView(drv, dp);
+        TextView once = PUi.small(a, "This happens once for each graphics driver. After that the game starts right away.");
+        once.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, -2);
+        op.topMargin = PUi.dp(a, 14);
+        col.addView(once, op);
+
+        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));
+
+        // Top right, as Home's header: Play anyway (what is prepared so far is kept, the rest at the next start) and Close
+        LinearLayout actions = new LinearLayout(a);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        final View[] play = new View[1];
+        play[0] = Library.headerAction(a, R.drawable.ic_play, "Play anyway", "Play anyway: start the game now and prepare the rest next time", null, v -> {
+            if (skipped) return;
+            skipped = true;
+            play[0].setAlpha(0.4f);
+            count.setText("Finishing the shader in progress, then the game starts");   // (a large one can take most of a minute)
+            playAnyway.run();
+        });
+        actions.addView(play[0], PUi.wrap());
+        View shut = Library.headerAction(a, R.drawable.ic_close, "Close", "Close: leave the game. Shaders prepared up to the last half minute are kept", null, v -> { if (closed) return; closed = true; close.run(); });
+        LinearLayout.LayoutParams sp = PUi.wrap();
+        sp.leftMargin = PUi.dp(a, 14);
+        actions.addView(shut, sp);
+        LayoutParams ap = new LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        ap.topMargin = PUi.dp(a, 16); ap.rightMargin = PUi.dp(a, 20);
+        addView(actions, ap);""",
+    """        setClickable(true);
+        setBackgroundColor(android.graphics.Color.BLACK);
+
+        // Measure the video surface to the full parent bounds. The stock VideoView
+        // may keep the source video's 16:9 dimensions on ultrawide phone screens,
+        // leaving an unused black strip at the side.
+        android.widget.VideoView video = new android.widget.VideoView(a) {
+            @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int width = android.view.View.MeasureSpec.getSize(widthMeasureSpec);
+                int height = android.view.View.MeasureSpec.getSize(heightMeasureSpec);
+                setMeasuredDimension(width, height);
+            }
+        };
+        video.setVideoURI(android.net.Uri.parse("android.resource://" + a.getPackageName() + "/" + R.raw.tpoy_loading_background));
+        video.setOnPreparedListener(mp -> {
+            mp.setLooping(true);
+            mp.setVolume(0f, 0f);
+            // Fill the entire screen while preserving the video's aspect ratio.
+            // Cropping the excess edges prevents black bars on wider device screens.
+            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                mp.setVideoScalingMode(android.media.MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
+            }
+            video.start();
+        });
+        video.setOnErrorListener((mp, what, extra) -> {
+            android.util.Log.w("TPOY-FEx", "Loading background video unavailable: " + what + "/" + extra);
+            return true;
+        });
+        addView(video, new LayoutParams(-1, -1));
+
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.START);
+        int pad = PUi.dp(a, 8);
+        col.setPadding(pad, pad, pad, pad);
+
+        bar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setIndeterminate(false);
+        bar.setMax(1000);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFFD54F));
+        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF454545));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(PUi.dp(a, 116), PUi.dp(a, 4));
+        col.addView(bar, bp);
+
+        count = new TextView(a);
+        count.setText("0%");
+        count.setTextColor(0xFFFFD54F);
+        count.setTextSize(18);
+        count.setGravity(Gravity.START);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
+        cp.topMargin = PUi.dp(a, 3);
+        col.addView(count, cp);
+
+        LayoutParams progressPosition = new LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        progressPosition.leftMargin = PUi.dp(a, 12);
+        progressPosition.topMargin = PUi.dp(a, 12);
+        addView(col, progressPosition);""")
+replace_once(prepare_cover,
+    """        bar.setMax(total);
+        bar.setProgress(done);
+        count.setText(PUi.joined("Preparing shaders", String.format(Locale.US, "%,d of %,d", done, total), (int) (100L * done / total) + "%"));
+        peanut.open(done / (float) total);""",
+    """        bar.setMax(total);
+        bar.setProgress(done);
+        count.setText((int) (100L * done / total) + "%");""")
+replace_once(prepare_cover,
+    "    @Override protected void onDetachedFromWindow() { back.setRunning(false); super.onDetachedFromWindow(); }",
+    "    @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); }")
+
+
+# TPOY-FEx: diagnose .nup import checks and surface failures instead of silently losing the background thread.
+replace_once(main, "    private void addAll(List<File> picked, boolean single) {\n        dev.peanuts.ui.Toasts.makeText(this, single ? \"Checking \" + picked.get(0).getName() + \"…\" : \"Checking \" + picked.size() + \" games…\", Toast.LENGTH_SHORT).show();\n        new Thread(() -> {\n            List<Pick> out = new ArrayList<>();\n            for (File g : picked) {\n                Pick k = new Pick(g);\n                out.add(k);\n                if (Nup.wrongCase(g)) { k.error = g.getName() + \": rename it so that its name ends in \\\".nup\\\" or \\\".nsp\\\" (lower case).\"; continue; }\n                try { k.id = Pack.playableIdOf(g); } catch (IOException e) {   // playableIdOf: program 0, else a program n > 0 this APK runs (a Switch 2 Edition)\n                    k.error = e.getMessage();\n                    if (e instanceof Nsp.Refused) k.plain = ((Nsp.Refused) e).plain;\n                    android.util.Log.w(\"nxnative\", \"[RED] Add game: \" + g.getName() + \": \" + e);\n                    continue;\n                }\n                List<String> members = Pack.nupMembers(g);   // a collection's .nup: a card per game in it, each with its own pack\n                fill(k, single && members.size() < 2);\n                for (int m = 1; m < members.size(); m++) {\n                    Pick o = new Pick(g);\n                    o.id = members.get(m);\n                    out.add(o);\n                    fill(o, false);\n                }\n            }\n            boolean one = single && out.size() == 1;   // a collection picked alone sums up its games as several do\n            runOnUiThread(() -> { if (!isFinishing()) added(out, one); });\n        }, \"nx-add-game\").start();\n    }", "    private void addAll(List<File> picked, boolean single) {\n        dev.peanuts.ui.Toasts.makeText(this, single ? \"Checking \" + picked.get(0).getName() + \"…\" : \"Checking \" + picked.size() + \" games…\", Toast.LENGTH_SHORT).show();\n        android.util.Log.i(\"nxnative\", \"[TPOY][NUP] addAll start: single=\" + single + \", count=\" + picked.size() + \", files=\" + picked);\n        new Thread(() -> {\n            long startedAt = android.os.SystemClock.elapsedRealtime();\n            try {\n            List<Pick> out = new ArrayList<>();\n            for (File g : picked) {\n                android.util.Log.i(\"nxnative\", \"[TPOY][NUP] checking file: \" + g + \", exists=\" + g.exists() + \", readable=\" + g.canRead() + \", bytes=\" + g.length());\n                Pick k = new Pick(g);\n                out.add(k);\n                if (Nup.wrongCase(g)) { k.error = g.getName() + \": rename it so that its name ends in \\\".nup\\\" or \\\".nsp\\\" (lower case).\"; continue; }\n                try { k.id = Pack.playableIdOf(g); } catch (IOException e) {   // playableIdOf: program 0, else a program n > 0 this APK runs (a Switch 2 Edition)\n                    k.error = e.getMessage();\n                    if (e instanceof Nsp.Refused) k.plain = ((Nsp.Refused) e).plain;\n                    android.util.Log.w(\"nxnative\", \"[RED] Add game: \" + g.getName() + \": \" + e);\n                    continue;\n                }\n                android.util.Log.i(\"nxnative\", \"[TPOY][NUP] resolving NUP members: \" + g.getName());\n                List<String> members = Pack.nupMembers(g);\n                android.util.Log.i(\"nxnative\", \"[TPOY][NUP] members resolved: \" + members.size());   // a collection's .nup: a card per game in it, each with its own pack\n                fill(k, single && members.size() < 2);\n                for (int m = 1; m < members.size(); m++) {\n                    Pick o = new Pick(g);\n                    o.id = members.get(m);\n                    out.add(o);\n                    fill(o, false);\n                }\n            }\n            boolean one = single && out.size() == 1;   // a collection picked alone sums up its games as several do\n            android.util.Log.i(\"nxnative\", \"[TPOY][NUP] checks finished in \" + (android.os.SystemClock.elapsedRealtime() - startedAt) + \" ms; picks=\" + out.size());\n            runOnUiThread(() -> { if (!isFinishing()) added(out, one); });\n            } catch (Throwable failure) {\n                android.util.Log.e(\"nxnative\", \"[TPOY][NUP] FATAL while checking selected game(s): \" + picked, failure);\n                runOnUiThread(() -> {\n                    if (!isFinishing()) error(\"No se pudo comprobar el archivo del juego: \" + failure.getClass().getSimpleName() + \": \" + String.valueOf(failure.getMessage()) + \". Revisa el registro TPOY para ver el detalle.\");\n                });\n            }\n        }, \"nx-add-game\").start();\n    }")
+
+# TPOY-FEx: a single selected .nup may expand into multiple title IDs. The upstream
+# multi-item branch only creates Prepare cards in the hidden engine library; route the
+# first validated member through the original Ondevice confirmation so the user sees
+# Cancelar / Preparar before any on-device build starts.
+insert_once(main,
+    "        List<String> ok = new ArrayList<>(), unsupported = new ArrayList<>(), prepare = new ArrayList<>(), noPack = new ArrayList<>(), failed = new ArrayList<>(), twice = new ArrayList<>();",
+    """        if (!picks.isEmpty() && Nup.isNup(picks.get(0).game)) {
+            File selectedNup = picks.get(0).game;
+            boolean oneSelectedFile = true;
+            for (Pick item : picks) if (!selectedNup.equals(item.game)) { oneSelectedFile = false; break; }
+            if (oneSelectedFile) {
+                for (Pick item : picks) {
+                    if (item.error != null || item.unsupported) continue;
+                    if (item.pack != null) {
+                        addWithPack(item.game, item.id, item.pack.dir, null);
+                        return;
+                    }
+                    if (item.dump || (item.found != null && item.found.error == null) || (item.found != null && item.found.otherBuild)) {
+                        android.util.Log.i("nxnative", "[TPOY][NUP] showing original Prepare confirmation for selected collection, titleId=" + item.id);
+                        Ondevice.prepare(this, item.game, false);
+                        return;
+                    }
+                }
+            }
+        }
+""")
+
+
+# TPOY-FEx: simplify gameplay notices and keep a compact FPS + battery-temperature HUD.
+exit_watch = "android/app/src/main/java/dev/nxnative/android/ExitWatch.java"
+replace_once(exit_watch,
+    "                showing = b.show();",
+    """                // TPOY-FEx: retain exit diagnostics without showing the interruption dialog.
+                shown(a);""")
+
+replace_once(main,
+    """        // PEANUTS begin: recommend Turnip before a system-driver launch, or warn before a known bad driver build's, each with a one-launch bypass.
+        if (GpuDriver.launchesSystem(this, g.titleId) && Readiness.customDriversFit(Prefs.facts(this, Recommend.SYSTEM))) {   // only where a custom driver can load: a Mali, Xclipse or PowerVR GPU has its system driver alone
+            new dev.peanuts.ui.Sheet(this).setTitle("Turnip recommended")
+                    .setMessage("You're about to play with the system GPU driver. We recommend Turnip for better game compatibility and stability."
+                            + (GpuDriver.selected(this, g.titleId) != null ? "\\n\\nAn extra driver setting is forcing the system driver. Change that setting to use your selected driver." : ""))
+                    .setPositiveButton("Choose driver", (d, w) -> {
+                        gameSettings(g);
+                        dev.peanuts.ui.DriverActivity.openForGame(this, g.titleId, g.name);
+                    })
+                    .setNeutralButton("Play anyway", (d, w) -> startWithDriver(g))
+                    .setNegativeButton("Cancel", null).show();
+            return;
+        }
+        // A known bad build (KnownDrivers) on this GPU: asked at each start, the player decides""",
+    """        // TPOY-FEx: bypass the Turnip recommendation; use the current driver selection.
+        // A known bad build (KnownDrivers) on this GPU: asked at each start, the player decides""")
+
+hud = "android/app/src/main/java/dev/peanuts/overlay/Hud.java"
+replace_once(hud,
+    'static String style(SharedPreferences p) { return p.getString(STYLE, "table"); }',
+    'static String style(SharedPreferences p) { return p.getString(STYLE, "pill"); }')
+replace_once(hud,
+    'static String preset(SharedPreferences p) { return p.getString(PRESET, "pill".equals(style(p)) ? "normal" : HudSettings.DEFAULT_PRESET); }',
+    'static String preset(SharedPreferences p) { return p.getString(PRESET, "minimal"); }')
+
+hud_settings = "android/app/src/main/java/dev/peanuts/overlay/HudSettings.java"
+replace_once(hud_settings,
+    'static final String[] PILL_MINIMAL = {"fps"};',
+    'static final String[] PILL_MINIMAL = {"fps", "battery"};')
+
+
+# TPOY-FEx: replace the branded game-start cover with a plain black screen.
+start_cover = "android/app/src/main/java/dev/peanuts/ui/StartCover.java"
+replace_once(start_cover,
+    "        g.setBackgroundColor(PUi.col(act, R.color.bn_bg));",
+    "        g.setBackgroundColor(android.graphics.Color.BLACK);")
+replace_once(start_cover,
+    "        back = new BananaBackgroundView(act);\n        BackgroundFlow.clock(back);",
+    "        back = new BananaBackgroundView(act);\n        back.setVisibility(View.GONE);   // TPOY-FEx: no decorative background during game startup.\n        BackgroundFlow.clock(back);")
+replace_once(start_cover,
+    "        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));",
+    "        col.setVisibility(View.GONE);   // TPOY-FEx: hide game art, peanut mark and title; keep a full black cover.\n        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));")
+
+
+# TPOY-FEx: concise game-source labels and a fixed green FPS indicator.
+replace_once(main,
+    'new String[] {"A folder (with base/, and updates/ if any)", "A .nup file, or an NSP Box .nsp file"}',
+    'new String[] {"Carpeta", ".nup"}')
+
+hud = "android/app/src/main/java/dev/peanuts/overlay/Hud.java"
+replace_once(hud,
+    """            int col = lv == 2 ? RED : lv == 1 ? dev.peanuts.ingame.Look.BAD : dev.peanuts.ingame.Look.YELLOW;""",
+    """            int col = 0xFF00C853;   // TPOY-FEx: always green FPS indicator.""")
+replace_once(hud,
+    """            Row r = row(0, "FPS", !fresh ? "--" : rate[3] == 1 || rate[3] == 2 ? fmt("%.0f→%.0f", rate[0], rate[1]) : fmt("%.0f", rate[0]), -1, pace);
+            r.big = true;""",
+    """            Row r = row(0, "FPS", !fresh ? "--" : rate[3] == 1 || rate[3] == 2 ? fmt("%.0f→%.0f", rate[0], rate[1]) : fmt("%.0f", rate[0]), -1, pace);
+            r.color = 0xFF00C853;   // TPOY-FEx: always green FPS text.
+            r.big = true;""")
+
+
+# TPOY-FEx: Yuzu-inspired visual skin for the existing Peanuts touch controls.
+# Keep the exact control IDs, touch hitboxes, positions and host input mapping unchanged.
+controls_painter = "android/app/src/main/java/dev/nxnative/android/ControlsPainter.java"
+replace_once(controls_painter,
+    "edge.setStrokeWidth(dp);",
+    "edge.setStrokeWidth(1.45f * dp);")
+replace_once(controls_painter,
+    "edge.setColor(argb(0.22f * clear(), 0xFFFFFF));",
+    "edge.setColor(argb(0.68f * clear(), 0xFFFFFF));")
+replace_once(controls_painter,
+    "fill.setShadowLayer(2.5f * dp, 0, 1.5f * dp, argb(0.42f * Math.min(1, opacity / 0.7f), 0));",
+    "fill.setShadowLayer(1.0f * dp, 0, 0.6f * dp, argb(0.24f * Math.min(1, opacity / 0.7f), 0));")
+
+
+# TPOY-FEx: translate the native layout editor; its drag, pinch and per-control +/- sizing stay intact.
+touch_controls = "android/app/src/main/java/dev/nxnative/android/TouchControls.java"
+replace_line_containing(touch_controls,
+    'private static final String[] TOOL =',
+    '    private static final String[] TOOL = {"Este juego", "Deshacer", "Cuadrícula", "Botones", "Colores", "Arriba", "Centro", "Abajo", "Restablecer", "Listo"};')
+replace_line_containing(touch_controls,
+    'private static final String[] BAR =',
+    '    private static final String[] BAR = {"−", "+", "Ocultar", "Restablecer", "Cancelar", "Aceptar", "Modo", "Aspecto"};')
+
+game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+
+insert_once(game_activity,
+    "    @Override protected void onResume() {",
+    """    private void styleTPOYDialogView(android.view.View view) {
+        if (view instanceof android.widget.TextView) {
+            ((android.widget.TextView) view).setTextColor(0xFFFFD54F);
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                styleTPOYDialogView(group.getChildAt(i));
+            }
+        }
+    }
+
+""");
+insert_once(game_activity,
+    "    @Override protected void onResume() {",
+    """    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != 7418 && request != 7419) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        android.net.Uri picked = data.getData();
+        try {
+            getContentResolver().takePersistableUriPermission(picked,
+                    data.getFlags() & (android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
+        } catch (SecurityException ignored) {}
+        getSharedPreferences("launcher", MODE_PRIVATE | MODE_MULTI_PROCESS).edit()
+                .putString("tpoy_import_save_uri", picked.toString())
+                .putBoolean("tpoy_import_save_tree", request == 7419)
+                .putString("tpoy_import_save_title", titleId())
+                .putString("tpoy_import_save_name", getIntent().getStringExtra("name"))
+                .putString("tpoy_import_save_game", getIntent().getStringExtra("game"))
+                .putString("tpoy_import_save_pack", getIntent().getStringExtra("pack"))
+                .commit();
+        end();
+    }
+
+""")
+
+# TPOY-FEx: simplify the pause screen to its single Spanish label.
+replace_once(game_activity,
+    '        pausedView.setText("Paused\\n\\nTap to continue  (A or Start on a gamepad)");',
+    '        pausedView.setText("Pausado");')
+
+# TPOY-FEx: stronger charcoal translucent controls, clear white outlines and white labels.
+replace_once(controls_painter,
+    '    private float fillA(int rgb) { return Math.min(1, (rgb == Colors.NONE ? 0.8f : 1.25f) * opacity); }',
+    '    private float fillA(int rgb) { return Math.min(0.78f, (rgb == Colors.NONE ? 0.72f : 1.10f) * opacity); }')
+# The following base() customization below handles the complete fill expression.
+# inkFor() is already forced to white in the earlier controls skin patch.
+
+# TPOY-FEx: replace the complete notification builder method; do not splice individual chained calls.
+pack_service = "android/app/src/ondevice/java/dev/nxnative/android/PackService.java"
+p = ROOT / pack_service
+source = p.read_text(encoding="utf-8")
+method_start = source.index("    private Notification note(Job j) {")
+method_end = source.index("\n    }\n}", method_start) + len("\n    }")
+method = """    private Notification note(Job j) {
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Notification.Builder b = new Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_banana_mono)
+                .setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_PROGRESS)
+                .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+                .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                .setContentTitle("");
+        if (j == null) {
+            return b.setContentText("").setProgress(100, 0, true).setOngoing(true).build();
+        }
+        int pct = (int) Math.max(0, Math.min(100, Math.round(j.overall() * 100)));
+        String state = j.state();
+        boolean running = state.equals("running") && worker != null;
+        boolean finished = state.equals("done");
+        if (finished) {
+            return b.setContentText("").setProgress(100, 100, false).setAutoCancel(true).build();
+        }
+        return b.setContentText(pct + " %")
+                .setProgress(100, pct, false)
+                .setOngoing(running || worker != null)
+                .build();
+    }"""
+p.write_text(source[:method_start] + method + source[method_end:], encoding="utf-8")
+
+# TPOY-FEx: black-and-yellow styling for the Game source picker only.
+insert_once(main,
+    "    /** Add game: the dump is a folder (base/, updates/) or one .nup file (NUP.md); the user says which, then the system picker opens for it */",
+    """    private void tintTpoySheetText(android.view.View view, int color) {
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(color);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) tintTpoySheetText(group.getChildAt(i), color);
+        }
+    }
+
+    private void showTpoyGameSourceSheet(dev.peanuts.ui.Sheet sheet) {
+        android.app.AlertDialog dialog = sheet.show();
+        android.view.Window window = dialog.getWindow();
+        if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
+        int yellow = 0xFFFFD54F;
+        tintTpoySheetText(dialog.getWindow().getDecorView(), yellow);
+        android.widget.ListView choices = dialog.getListView();
+        if (choices != null) {
+            choices.setBackgroundColor(android.graphics.Color.BLACK);
+            choices.setDivider(new android.graphics.drawable.ColorDrawable(0xFF292929));
+            choices.setDividerHeight(1);
+            choices.post(() -> tintTpoySheetText(choices, yellow));
+        }
+        for (int which : new int[] {android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEGATIVE, android.app.AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button button = dialog.getButton(which);
+            if (button != null) button.setTextColor(yellow);
+        }
+    }
+
+    /** Add game: the dump is a folder (base/, updates/) or one .nup file (NUP.md); the user says which, then the system picker opens for it */""")
+replace_once(main,
+    """        new dev.peanuts.ui.Sheet(this).setTitle("Add game: your dump is…")
+                .setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
+                    if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
+                    else pickNup();
+                })
+                .setNegativeButton("Cancel", null).show();""",
+    """        showTpoyGameSourceSheet(new dev.peanuts.ui.Sheet(this).setTitle("Seleccionar Game")
+                .setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
+                    if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
+                    else pickNup();
+                }).setNegativeButton("Cancelar", null));""")
+
+
+# TPOY-FEx: the menu switch controls the real Peanuts overlay path, including the native host.
+game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+replace_once(game_activity,
+    '    private boolean overlayOn() { return overlayEnv != null ? overlayEnv : Prefs.overlay(this); }',
+    '    private boolean overlayOn() { return (overlayEnv != null ? overlayEnv : Prefs.overlay(this)) && getSharedPreferences("launcher", MODE_PRIVATE).getBoolean("tpoy_runtime_fps", true); }')
+
+# TPOY-FEx: in-game T menu. Keep the existing game controls and engine pipeline intact.
+insert_once(game_activity,
+    "        root.addView(panel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));",
+    """        // TPOY-FEx: movable in-game quick menu.
+        TextView tpoyMenu = new TextView(this);
+        tpoyMenu.setText("T");
+        tpoyMenu.setTextColor(Color.WHITE);
+        tpoyMenu.setTextSize(18);
+        tpoyMenu.setTypeface(Typeface.DEFAULT_BOLD);
+        tpoyMenu.setGravity(Gravity.CENTER);
+        tpoyMenu.setClickable(true);
+        android.graphics.drawable.GradientDrawable tpoyMenuBg = new android.graphics.drawable.GradientDrawable();
+        tpoyMenuBg.setColor(0xDD101010);
+        tpoyMenuBg.setCornerRadius(12 * getResources().getDisplayMetrics().density);
+        tpoyMenuBg.setStroke(Math.max(1, Math.round(getResources().getDisplayMetrics().density)), 0xFF00C853);
+        tpoyMenu.setBackground(tpoyMenuBg);
+        float tpoyDp = getResources().getDisplayMetrics().density;
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(Math.round(42 * tpoyDp), Math.round(42 * tpoyDp), Gravity.TOP | Gravity.LEFT);
+        root.addView(tpoyMenu, tp);
+        controls.onEditStart = () -> { panel.close(); InGamePanel.closeOne(); pausedView.setVisibility(View.GONE); tpoyMenu.setVisibility(View.GONE); };
+        controls.onEditEnd = () -> { tpoyMenu.setVisibility(View.VISIBLE); if (paused) pausedView.setVisibility(View.VISIBLE); };
+        android.content.SharedPreferences tpoyPrefs = getSharedPreferences("launcher", MODE_PRIVATE);
+        tpoyMenu.post(() -> {
+            float savedX = tpoyPrefs.getFloat("tpoy_menu_x", -1f);
+            float savedY = tpoyPrefs.getFloat("tpoy_menu_y", -1f);
+            tpoyMenu.setX(savedX >= 0 ? Math.min(savedX, Math.max(0, root.getWidth() - tpoyMenu.getWidth())) : Math.max(0, root.getWidth() - tpoyMenu.getWidth() - 12 * tpoyDp));
+            tpoyMenu.setY(savedY >= 0 ? Math.min(savedY, Math.max(0, root.getHeight() - tpoyMenu.getHeight())) : 28 * tpoyDp);
+        });
+        tpoyMenu.setOnClickListener(v -> {
+            String[] choices = {"Modo de consola", "Pantalla", "Modificar controles",
+                    "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"),
+                    "Transparencia de controles",
+                    controls.getVisibility() == View.VISIBLE ? "Ocultar controles" : "Mostrar controles"};
+            new AlertDialog.Builder(this).setTitle("TPOY-FEx")
+                    .setItems(choices, (dialog, which) -> {
+                        if (which == 0) {
+                            if (ScreenMode.fixed(titleId()) != null) {
+                                Toast.makeText(this, "Este juego fija el modo de consola desde su perfil.", Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                            String[] modes = {"Acoplado: hasta 1080p", "Portátil: hasta 720p, menor carga gráfica"};
+                            new AlertDialog.Builder(this).setTitle("Modo de consola")
+                                    .setSingleChoiceItems(modes, ScreenMode.mode(this, titleId()), (d, selected) -> {
+                                        ScreenMode.set(this, titleId(), selected);
+                                        boolean liveApplied = Native.graphicsModeSet(-1, 1 - selected);
+                                        if (!liveApplied) Toast.makeText(this, "Guardado. Se aplicará al iniciar el juego.", Toast.LENGTH_SHORT).show();
+                                        else Toast.makeText(this, selected == 0 ? "Modo Acoplado activado" : "Modo Portátil activado", Toast.LENGTH_SHORT).show();
+                                        d.dismiss();
+                                    }).setNegativeButton("Cancelar", null).show();
+                        } else if (which == 1) {
+                            String[] pictureModes = {"Ajustar", "Completo"};
+                            new AlertDialog.Builder(this).setTitle("Pantalla")
+                                    .setSingleChoiceItems(pictureModes, runStretch() ? 1 : 0, (d, selected) -> {
+                                        picture(selected == 1, runPictureSize());
+                                        d.dismiss();
+                                    }).setNegativeButton("Cancelar", null).show();
+                        } else if (which == 2) {
+                            controls.startEditLayout();
+                        } else if (which == 3) {
+                            boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
+                            tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
+                        } else if (which == 4) {
+                            android.widget.SeekBar opacity = new android.widget.SeekBar(this);
+                            opacity.setMax(90);
+                            opacity.setProgress(Math.max(0, Math.min(90, Math.round(tpoyPrefs.getFloat("tpoy_controls_opacity", 0.70f) * 100f) - 10)));
+                            android.widget.TextView value = new android.widget.TextView(this);
+                            value.setTextColor(0xFFFFD54F);
+                            value.setTextSize(16);
+                            value.setGravity(Gravity.CENTER);
+                            value.setText((opacity.getProgress() + 10) + "%");
+                            android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+                            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+                            int pad = Math.round(18 * tpoyDp);
+                            box.setPadding(pad, pad, pad, pad);
+                            box.addView(value);
+                            box.addView(opacity);
+                            final float originalOpacity = tpoyPrefs.getFloat("tpoy_controls_opacity", 0.70f);
+                            opacity.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                                @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                                    float amount = (progress + 10) / 100f;
+                                    value.setText((progress + 10) + "%");
+                                    controls.setTPOYOpacity(amount);
+                                }
+                                @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+                                @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+                            });
+                            AlertDialog opacityDialog = new AlertDialog.Builder(this).setTitle("Transparencia")
+                                    .setView(box)
+                                    .setNegativeButton("Cancelar", (cancelDialog, buttonId) -> {
+                                        controls.setTPOYOpacity(originalOpacity);
+                                    })
+                                    .setPositiveButton("Aplicar", (applyDialog, buttonId) -> {
+                                        float amount = (opacity.getProgress() + 10) / 100f;
+                                        tpoyPrefs.edit().putFloat("tpoy_controls_opacity", amount).apply();
+                                        controls.setTPOYOpacity(amount);
+                                    }).create();
+                            opacityDialog.setOnShowListener(d -> {
+                                android.view.Window window = opacityDialog.getWindow();
+                                if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+                                android.widget.Button cancel = opacityDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+                                android.widget.Button apply = opacityDialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                                if (cancel != null) cancel.setTextColor(0xFFFFD54F);
+                                if (apply != null) apply.setTextColor(0xFFFFD54F);
+                                styleTPOYDialogView(opacityDialog.getWindow().getDecorView());
+                            });
+                            opacityDialog.show();
+                        } else if (which == 5) {
+                            boolean show = controls.getVisibility() != View.VISIBLE;
+                            controls.setVisibility(show ? View.VISIBLE : View.GONE);
+                            tpoyPrefs.edit().putBoolean("tpoy_controls_visible", show).apply();
+                        }
+                    }).setNegativeButton("Cerrar", null).show();
+        });
+        final float[] drag = {-1f, -1f, 0f, 0f};
+        final boolean[] moved = {false};
+        final int touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+        tpoyMenu.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                drag[0] = event.getRawX(); drag[1] = event.getRawY();
+                drag[2] = v.getX(); drag[3] = v.getY(); moved[0] = false;
+                return true;
+            }
+            if (action == android.view.MotionEvent.ACTION_MOVE && drag[0] >= 0) {
+                float dx = event.getRawX() - drag[0], dy = event.getRawY() - drag[1];
+                if (!moved[0] && Math.hypot(dx, dy) > touchSlop) moved[0] = true;
+                if (moved[0]) {
+                    v.setX(Math.max(0, Math.min(drag[2] + dx, root.getWidth() - v.getWidth())));
+                    v.setY(Math.max(0, Math.min(drag[3] + dy, root.getHeight() - v.getHeight())));
+                }
+                return true;
+            }
+            if (action == android.view.MotionEvent.ACTION_UP) {
+                if (moved[0]) tpoyPrefs.edit().putFloat("tpoy_menu_x", v.getX()).putFloat("tpoy_menu_y", v.getY()).apply();
+                else v.performClick();
+                drag[0] = -1f;
+                return true;
+            }
+            if (action == android.view.MotionEvent.ACTION_CANCEL) { drag[0] = -1f; return true; }
+            return true;
+        });
+        // The original root.addView(panel, ...) anchor remains after this insertion.
+        """)
+
+# TPOY-FEx: expose the existing safe save-import flow from the in-game T menu.
+save_ui = "android/app/src/main/java/dev/nxnative/android/SaveUi.java"
+replace_once(save_ui,
+    """    static void importPick(MainActivity a, Game g) {
+        if (!ready(a, g, "import")) return;
+        new dev.peanuts.ui.Sheet(a).setTitle("Import " + UserSaves.saveOf(a, g, "save") + " from")   // PEANUTS: whose
+                .setItems(new String[] {"A .zip (from Back up saves, or a zipped save folder)", "A save folder"}, (d, w) -> {
+                    pendingFor = g;
+                    if (w == 0) {
+                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                        a.startActivityForResult(i, PICK_IMPORT_ZIP);
+                    } else {
+                        dev.peanuts.ui.Toasts.makeText(a, "Pick the save folder (the one that holds the save's files)", Toast.LENGTH_LONG).show();
+                        a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_IMPORT_DIR);
+                    }
+                })
+                .setNegativeButton("Cancel", null).show();
+    }
+
+    /** MainActivity.onActivityResult: the documents of Back up saves (export) and Import save… */""",
+    """    private static void tpoyImportTint(android.view.View v) {
+        if (v instanceof android.widget.TextView) ((android.widget.TextView) v).setTextColor(0xFFFFD54F);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) tpoyImportTint(group.getChildAt(i));
+        }
+    }
+
+    private static void styleTpoyImportDialog(AlertDialog d) {
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+        android.view.View decor = d.getWindow() == null ? null : d.getWindow().getDecorView();
+        if (decor != null) tpoyImportTint(decor);
+        android.widget.ListView list = d.getListView();
+        if (list != null) {
+            list.setDivider(new android.graphics.drawable.ColorDrawable(0xFF665000));
+            list.setDividerHeight(1);
+            list.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
+                @Override public void onChildViewAdded(android.view.View parent, android.view.View child) { tpoyImportTint(child); }
+                @Override public void onChildViewRemoved(android.view.View parent, android.view.View child) {}
+            });
+        }
+    }
+
+    static void importPicked(MainActivity a, Game g, Uri doc, boolean tree) {
+        if (!ready(a, g, "import")) return;
+        stage(a, g, doc, tree);
+    }
+
+    static void importPick(MainActivity a, Game g) {
+        if (!ready(a, g, "import")) return;
+        AlertDialog importDialog = new dev.peanuts.ui.Sheet(a).setTitle("Import Save")
+                .setItems(new String[] {"Save Zip", "Folder"}, (d, w) -> {
+                    pendingFor = g;
+                    if (w == 0) {
+                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                        a.startActivityForResult(i, PICK_IMPORT_ZIP);
+                    } else {
+                        dev.peanuts.ui.Toasts.makeText(a, "Pick the save folder", Toast.LENGTH_LONG).show();
+                        a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_IMPORT_DIR);
+                    }
+                }).setNegativeButton("Cancelar", null).show();
+        styleTpoyImportDialog(importDialog);
+    }
+
+    /** MainActivity.onActivityResult: the documents of Back up saves (export) and Import save… */""")
+# When the game exits for an import, resume the launcher and open its existing SaveUi picker.
+main_activity = "android/app/src/main/java/dev/nxnative/android/MainActivity.java"
+replace_once(main_activity,
+    "        resumed = true;\n        if (gameBox != null && Game.load(this).size() != games.size()) refresh();",
+    """        resumed = true;
+        android.content.SharedPreferences tpoyImport = getSharedPreferences("launcher", MODE_PRIVATE | MODE_MULTI_PROCESS);
+        String pickedSaveUri = tpoyImport.getString("tpoy_import_save_uri", null);
+        if (pickedSaveUri != null) {
+            boolean pickedTree = tpoyImport.getBoolean("tpoy_import_save_tree", false);
+            Game importGame = new Game(
+                    tpoyImport.getString("tpoy_import_save_title", ""),
+                    tpoyImport.getString("tpoy_import_save_name", "Game"),
+                    tpoyImport.getString("tpoy_import_save_game", ""),
+                    tpoyImport.getString("tpoy_import_save_pack", ""));
+            tpoyImport.edit().remove("tpoy_import_save_uri").remove("tpoy_import_save_tree").commit();
+            android.net.Uri pickedUri = android.net.Uri.parse(pickedSaveUri);
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                    () -> { if (!isFinishing()) SaveUi.importPicked(this, importGame, pickedUri, pickedTree); }, 650);
+        }
+        if (gameBox != null && Game.load(this).size() != games.size()) refresh();""")
+
+# TPOY-FEx: simplify the All files access prompt to its two Spanish actions.
+replace_once(main,
+    """    boolean needAccess() {
+        if (Environment.isExternalStorageManager()) return false;
+        new dev.peanuts.ui.Sheet(this).setTitle("Allow file access").setMessage("The app needs All files access to read your game dump. Allow it, then come back.")
+                .setPositiveButton("Open settings", (d, w) -> openAccessSettings()).setNegativeButton("Cancel", null).show();
+        return true;
+    }""",
+    """    boolean needAccess() {
+        if (Environment.isExternalStorageManager()) return false;
+        new dev.peanuts.ui.Sheet(this).setTitle(null)
+                .setPositiveButton("Abrir ajustes", (d, w) -> openAccessSettings())
+                .setNegativeButton("Más tarde", null).show();
+        return true;
+    }""")
+
+# TPOY-FEx: transparent overlay, battery temperature only, and green readings.
+hud = "android/app/src/main/java/dev/peanuts/overlay/Hud.java"
+replace_once(hud,
+    """        android.graphics.drawable.Drawable now = view.getBackground();
+        if ((pill || table) && !(now instanceof PillBg && ((PillBg) now).radius == radius)) view.setBackground(new PillBg(radius));
+        else if (!pill && !table && now instanceof PillBg) {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(0x80000000);
+            bg.setCornerRadius(3 * dp);
+            view.setBackground(bg);
+        }""",
+    """        view.setBackgroundColor(android.graphics.Color.TRANSPARENT);""")
+# FPS text color is already set to green by the earlier TPOY-FEx patch above.
+replace_once(hud,
+    '            s.setSpan(new ChipSpan(col), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);',
+    '            // TPOY-FEx: no colored chip background behind FPS text.')
+replace_once(hud,
+    """                put(d, (lv > 0 && !Float.isNaN(batTemp) ? String.format(Locale.ROOT, "%.0f° ", batTemp) : "") + batLevel + "%" + FrameStats.powerText(w, charging), secondary(lv), SECONDARY_SIZE, false);""",
+    """                put(d, Float.isNaN(batTemp) ? "--°" : String.format(Locale.ROOT, "%.0f°", batTemp), 0xFF00C853, SECONDARY_SIZE, false);""")
+
+controls_painter = "android/app/src/main/java/dev/nxnative/android/ControlsPainter.java"
+replace_once(controls_painter,
+    """    /** The show / hide button: the same look, quieter; on: the controls are shown (a pad outline), off: hidden (struck through) */
+    void toggle(Canvas c, float x, float y, float r, boolean on) {
+        float t = on ? 1f : 0.7f;
+        fill.setShader(null);
+        fill.setShadowLayer(0, 0, 0, 0);
+        fill.setColor(argb(0.38f * t, Colors.DARK));
+        c.drawCircle(x, y, r, fill);
+        edge.setColor(argb(0.22f * t, 0xFFFFFF));
+        c.drawCircle(x, y, r, edge);
+        bar.setColor(argb(0.75f * t, 0xFFFFFF));
+        bar.setStrokeWidth(Math.max(1.5f, 1.4f * dp));
+        rect.set(x - r * 0.55f, y - r * 0.28f, x + r * 0.55f, y + r * 0.32f);
+        c.drawRoundRect(rect, r * 0.28f, r * 0.28f, bar);
+        if (!on) c.drawLine(x - r * 0.6f, y + r * 0.6f, x + r * 0.6f, y - r * 0.6f, bar);
+    }""",
+    """    /** TPOY-FEx: the show/hide control uses a clear X symbol. */
+    void toggle(Canvas c, float x, float y, float r, boolean on) {
+        float t = on ? 1f : 0.7f;
+        fill.setShader(null);
+        fill.setShadowLayer(0, 0, 0, 0);
+        fill.setColor(argb(0.38f * t, Colors.DARK));
+        c.drawCircle(x, y, r, fill);
+        edge.setColor(argb(0.22f * t, 0xFFFFFF));
+        c.drawCircle(x, y, r, edge);
+        bar.setColor(argb(0.95f * t, 0xFFFFFF));
+        bar.setStrokeWidth(Math.max(2f, 2f * dp));
+        float k = r * 0.34f;
+        c.drawLine(x - k, y - k, x + k, y + k, bar);
+        c.drawLine(x + k, y - k, x - k, y + k, bar);
+    }""")
+
+# TPOY-FEx: the folder/firmware access popup keeps only Later and Open settings, in Spanish.
+lib_settings = "android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java"
+replace_once(lib_settings,
+    """    static void askAccess(Activity a, String why) {
+        new Sheet(a).setTitle("Allow file access").setMessage(why).setPositiveButton("Open settings", (d, w) -> openAccessSettings(a)).setNegativeButton("Later", null).show();
+    }""",
+    """    static void askAccess(Activity a, String why) {
+        new Sheet(a).setTitle(null)
+                .setPositiveButton("Abrir ajustes", (d, w) -> openAccessSettings(a))
+                .setNegativeButton("Más tarde", null).show();
+    }""")
+
+# TPOY-FEx: minimal control editor and graphite/blue-violet controller skin.
+def replace_region(path: str, start: str, end: str, replacement: str) -> None:
+    p = ROOT / path
+    source = p.read_text(encoding="utf-8")
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise SystemExit(f"Expected unique method boundaries in {path}: {start!r} / {end!r}")
+    a = source.index(start)
+    b = source.index(end, a)
+    if b <= a:
+        raise SystemExit(f"Invalid method boundaries in {path}")
+    p.write_text(source[:a] + replacement + "\n\n" + source[b:], encoding="utf-8")
+
+touch_controls = "android/app/src/main/java/dev/nxnative/android/TouchControls.java"
+replace_once(touch_controls,
+    '        editor = new EditorModel(start(), prefs().getBoolean("grid", ControllerSettings.GRID));',
+    '        editor = new EditorModel(start(), false);\n        editor.grid = false;')
+# TOOL and BAR are already translated by the earlier line-based editor localization.
+# Do not replace their upstream English declarations a second time; keep the
+# localized TOOL labels and the compact +/- sizing bar.
+
+# No two-finger pinch resizing: size changes only with the visible − / + controls.
+replace_once(touch_controls,
+    """            case MotionEvent.ACTION_POINTER_DOWN:
+                if (dragI >= 0 && pinchId < 0) {   // a second finger: the control's size
+                    int j = e.findPointerIndex(dragId);
+                    if (j < 0) return true;
+                    pinchId = id; pinchD0 = (float) Math.hypot(x - e.getX(j), y - e.getY(j)); pinchS0 = editor.get(dragI).size;
+                    if (!moved) { moved = true; editor.begin(); }
+                }
+                return true;""",
+    """            case MotionEvent.ACTION_POINTER_DOWN:
+                return true;""")
+replace_once(touch_controls,
+    """                if (pinchId >= 0) {
+                    int q = e.findPointerIndex(pinchId);
+                    if (q >= 0 && pinchD0 > 0) editor.setSize(dragI, pinchS0 * (float) Math.hypot(mx - e.getX(q), my - e.getY(q)) / pinchD0);
+                } else if (dragI >= 0) {
+                    editor.moveTo(dragI, startX + (mx - downX) / w, startY + (my - downY) / h, w, h, gridDp * getResources().getDisplayMetrics().density);
+                } else {""",
+    """                if (dragI >= 0) {
+                    editor.moveTo(dragI, startX + (mx - downX) / w, startY + (my - downY) / h, w, h, 0);
+                } else {""")
+
+replace_region(touch_controls,
+    "    private void drawEditor(Canvas c, float dp) {",
+    "    /** A button of the editor:",
+    """    private void drawEditor(Canvas c, float dp) {
+        int w = getWidth();
+        float u = unit(), m = 14 * u, bw = Math.min(76 * u, w - 2 * m), bh = 36 * u;
+        // The editor is deliberately clean: no grid, guide lines, selection rings or yellow accents.
+        if (editor.barOpen()) {
+            drawBar(c, u);
+            return;
+        }
+        for (int k = 0; k < tool.length; k++) tool[k] = null;
+        if (tool[T_DONE] == null) tool[T_DONE] = new RectF();
+        tool[T_DONE].set(w - m - bw, m, w - m, m + bh);
+        drawButton(c, tool[T_DONE], "Listo", 0, u);
+    }""")
+
+replace_region(touch_controls,
+    "    private float drawBar(Canvas c, float u) {",
+    "    // ---- Settings: opacity, size and the haptic tick, kept in the app's preferences ----",
+    """    private float drawBar(Canvas c, float u) {
+        int w = getWidth(), h = getHeight();
+        ControlsDoc.Control ctl = editor.get(editor.selected());
+        float m = 14 * u, gap = 12 * u, bw = 124 * u, bh = 46 * u;
+        float left = (w - (2 * bw + gap)) / 2;
+        float top = ctl.y * h > h / 2f ? m : h - m - bh;
+        bar.set(left, top, left + 2 * bw + gap, top + bh);
+        fill.setColor(Color.argb(220, 24, 26, 32));
+        fill.setShadowLayer(8 * u, 0, 3 * u, Color.argb(150, 0, 0, 0));
+        c.drawRoundRect(bar, 12 * u, 12 * u, fill);
+        fill.setShadowLayer(0, 0, 0, 0);
+        for (int b = 0; b < 2; b++) if (barBtn[b] == null) barBtn[b] = new RectF();
+        barBtn[0].set(left + 8 * u, top + 6 * u, left + 8 * u + bw - 4 * u, top + bh - 6 * u);
+        barBtn[1].set(left + bw + gap + 4 * u, top + 6 * u, left + 2 * bw + gap - 8 * u, top + bh - 6 * u);
+        drawButton(c, barBtn[0], "−", 0, u);
+        drawButton(c, barBtn[1], "+", 0, u);
+        slider.setEmpty();
+        for (int b = 2; b < barBtn.length; b++) if (barBtn[b] != null) barBtn[b].setEmpty();
+        return top + bh + 12 * u;
+    }""")
+
+replace_region(touch_controls,
+    "    private void barTouch(float x, float y) {",
+    "    /** A control's own opacity in the Look sheet:",
+    """    private void barTouch(float x, float y) {
+        int selected = editor.selected();
+        int which = barBtn[0] != null && barBtn[0].contains(x, y) ? 0
+                : barBtn[1] != null && barBtn[1].contains(x, y) ? 1 : -1;
+        if (which < 0) { editor.okBar(); saveEdits(); invalidate(); return; }
+        if (haptics) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        editor.setSize(selected, editor.get(selected).size + (which == 0 ? -0.1f : 0.1f));
+        relayout();
+        saveEdits();
+    }""")
+
+# Remove editor background grid and picture outline.
+replace_once(touch_controls,
+    """        if (sample != null && editing) {   // Settings' full-screen editor: a dark grid of Grid size, and the picture's place outlined (drawEditor)
+            c.drawColor(Color.rgb(16, 17, 20));
+            if (backdrop != null) drawBackdrop(c);   // the grid over it
+            float g = gridDp * getResources().getDisplayMetrics().density, sw0 = line.getStrokeWidth();
+            line.setColor(Color.argb(40, 255, 255, 255)); line.setStrokeWidth(1);
+            for (float gx = g; gx < getWidth(); gx += g) c.drawLine(gx, 0, gx, getHeight(), line);
+            for (float gy = g; gy < getHeight(); gy += g) c.drawLine(0, gy, getWidth(), gy, line);
+            line.setStrokeWidth(sw0);
+        } else if (sample != null) {""",
+    """        if (sample != null && editing) {
+            c.drawColor(Color.rgb(10, 11, 15));
+            if (backdrop != null) drawBackdrop(c);
+        } else if (sample != null) {""")
+
+# Controller palette: graphite controls, subtle dark edge, white lettering, blue-violet pressed feedback.
+controls_painter = "android/app/src/main/java/dev/nxnative/android/ControlsPainter.java"
+replace_once(controls_painter,
+    '    private float fillA(int rgb) { return Math.min(0.78f, (rgb == Colors.NONE ? 0.72f : 1.10f) * opacity); }',
+    '    private float fillA(int rgb) { return Math.min(0.96f, 0.96f * opacity); }')
+replace_once(controls_painter,
+    """    private void base(int rgb, boolean held) {
+        fill.setShader(null);
+        fill.setColor(held ? argb(0.93f * clear(), 0xFFFFFF) : argb(fillA(rgb), rgb == Colors.NONE ? Colors.DARK : rgb));
+        fill.setShadowLayer(1.0f * dp, 0, 0.6f * dp, argb(0.24f * Math.min(1, opacity / 0.7f), 0));
+        edge.setColor(argb(0.68f * clear(), 0xFFFFFF));
+    }""",
+    """    private void base(int rgb, boolean held) {
+        fill.setShader(null);
+        fill.setColor(held ? argb(0.98f * clear(), 0x625BFF) : argb(fillA(rgb), 0x242630));
+        fill.setShadowLayer(held ? 3.2f * dp : 4.0f * dp, 0, 2.0f * dp,
+                argb(held ? 0.48f * clear() : 0.58f * Math.min(1, opacity / 0.7f), 0));
+        edge.setColor(argb(0.34f * clear(), 0x777D8C));
+        edge.setStrokeWidth(1.25f * dp);
+    }""")
+replace_once(controls_painter,
+    '    private int inkFor(int rgb, boolean held) { return held || Colors.darkInk(rgb) ? argb(0.95f * clear(), DARK_INK) : argb(0.95f * clear(), 0xFFFFFF); }',
+    '    private int inkFor(int rgb, boolean held) { return argb(0.98f * clear(), 0xFFFFFF); }')
+replace_once(controls_painter,
+    '        fill.setColor(argb(0.6f * clear(), 0xFFFFFF));',
+    '        fill.setColor(argb(0.98f * clear(), 0x625BFF));')
+replace_all_lines_containing(controls_painter,
+    'fill.setColor(argb(0.93f * clear(), 0xFFFFFF));',
+    '                fill.setColor(argb(0.98f * clear(), 0x625BFF));')
+replace_once(controls_painter,
+    '        if (held) { top = 0xFFFFFF; bottom = 0xCFCFD6; }',
+    '        if (held) { top = 0x817BFF; bottom = 0x4C45D8; }')
+replace_once(touch_controls,
+    '                painter.dpad(c, cx[i], cy[i], r[i], dir, rgb, ControlsDoc.CROSS.equals(list.get(src[i]).style));',
+    '                painter.dpad(c, cx[i], cy[i], r[i], dir, rgb, true);')
+
+
+# TPOY-FEx follow-up: black/yellow firmware panel and in-game control transparency.
+lib_settings = "android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java"
+replace_once(lib_settings,
+    '''        // TPOY-FEx: compact choices only; preserve the original folder and ZIP pickers.
+        box.row(new PUi.Setting(a, "📁", "Folder", v -> { d[0].dismiss(); pickFolder(a, REQ_FIRMWARE, "Pick your firmware folder"); }).chevron(a).view);
+        box.row(new PUi.Setting(a, "🗜️", "Zip", v -> { d[0].dismiss(); pickFile(a, REQ_FIRMWARE_ZIP, "Pick your firmware zip", "application/zip"); }).chevron(a).view);
+        d[0] = PUi.sheet(a, "Firmware", box).setPositiveButton("Cancel", null).show();''',
+    '''        // TPOY-FEx: folder-only firmware picker.
+        box.row(new PUi.Setting(a, "📁", "Folder", v -> { d[0].dismiss(); pickFolder(a, REQ_FIRMWARE, "Selecciona la carpeta del firmware"); }).chevron(a).view);
+        d[0] = PUi.sheet(a, "Firmware", box).setPositiveButton("Cancelar", null).show();''')
+replace_once(lib_settings,
+    'w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));',
+    'w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));')
+replace_once(lib_settings,
+    'w.setLayout(Math.max(240, width), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);',
+    'w.setLayout(Math.min(width, (int)(a.getResources().getDisplayMetrics().density * 320)), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);')
+replace_once(lib_settings,
+    'v.setBackgroundColor(android.graphics.Color.WHITE);',
+    'v.setBackgroundColor(android.graphics.Color.BLACK);')
+replace_once(lib_settings,
+    't.setTextColor(android.graphics.Color.BLACK);',
+    't.setTextColor(0xFFFFD54F);')
+replace_once(lib_settings,
+    'if (b != null) b.setTextColor(android.graphics.Color.BLACK);',
+    'if (b != null) b.setTextColor(0xFFFFD54F);')
+
+game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java",
+    "    private void readPrefs() {",
+    """    void setTPOYOpacity(float value) {
+        float amount = Math.max(0.10f, Math.min(1.0f, value));
+        setAlpha(amount);
+        invalidate();
+    }
+
+    private void readPrefs() {""")
+
+# TPOY-FEx: apply saved controller visibility and opacity at game startup.
+replace_once(game_activity,
+    '        android.content.SharedPreferences tpoyPrefs = getSharedPreferences("launcher", MODE_PRIVATE);',
+    '''        android.content.SharedPreferences tpoyPrefs = getSharedPreferences("launcher", MODE_PRIVATE);
+        controls.setVisibility(tpoyPrefs.getBoolean("tpoy_controls_visible", true) ? View.VISIBLE : View.GONE);
+        controls.setTPOYOpacity(tpoyPrefs.getFloat("tpoy_controls_opacity", 0.70f));''')
+# Removed the obsolete floating toggle by patching only its draw/touch hook, not shared preference reads.
+replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java",
+    """        boolean on = active();
+        if (button) painter.toggle(c, tx, ty, tr, on);
+        if (!on) return;
+        drawControls(c);""",
+    """        boolean on = active();
+        if (!on) return;
+        drawControls(c);""")
+
+# TPOY-FEx: the Resume build confirmation is compact, black/yellow and action-only.
+replace_once("android/app/src/ondevice/java/dev/nxnative/android/Ondevice.java",
+    """        void confirm(String t, String msg, String yes, Runnable r) {
+            new dev.peanuts.ui.Sheet(a).setTitle(t).setMessage(msg).setPositiveButton(yes, (d, w) -> r.run()).setNegativeButton("Cancel", null).show();
+        }""",
+    """        void confirm(String t, String msg, String yes, Runnable r) {
+            AlertDialog dialog = new dev.peanuts.ui.Sheet(a).setTitle(null)
+                    .setPositiveButton("Reanudar", (d, w) -> r.run())
+                    .setNegativeButton("Cancelar", null).create();
+            dialog.setOnShowListener(shown -> {
+                android.view.Window window = dialog.getWindow();
+                if (window != null) {
+                    window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+                    window.setLayout(Math.min((int)(a.getResources().getDisplayMetrics().density * 300),
+                            a.getResources().getDisplayMetrics().widthPixels - (int)(a.getResources().getDisplayMetrics().density * 48)),
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                }
+                for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+                    Button action = dialog.getButton(which);
+                    if (action != null) action.setTextColor(0xFFFFD54F);
+                }
+            });
+            dialog.show();
+        }""")
+
+# TPOY-FEx: disable per-game launcher shortcuts so long-pressing the app cannot start a game.
+shortcuts = "android/app/src/main/java/dev/nxnative/android/Shortcuts.java"
+insert_once(shortcuts,
+    "    static String id(Game g) {",
+    """    static void disableGameShortcuts(android.content.Context context) {
+        android.content.pm.ShortcutManager manager = context.getSystemService(android.content.pm.ShortcutManager.class);
+        if (manager == null) return;
+        try {
+            manager.removeAllDynamicShortcuts();
+            java.util.List<String> pinned = new java.util.ArrayList<>();
+            for (android.content.pm.ShortcutInfo info : manager.getPinnedShortcuts()) pinned.add(info.getId());
+            if (!pinned.isEmpty()) manager.disableShortcuts(pinned, "Use Jugar dentro de TPOY-FEx");
+        } catch (RuntimeException error) {
+            android.util.Log.w("TPOY-FEx", "Could not clear game shortcuts", error);
+        }
+    }
+
+""")
+replace_once(main,
+    "        super.onCreate(saved);",
+    "        super.onCreate(saved);\n        Shortcuts.disableGameShortcuts(this);")
+
+# TPOY-FEx: keep the T menu and its transparency/visibility controls; Import Save is removed.
+
+
+
+# TPOY-FEx: keep drawable/mipmap resources required by the engine and Android UI.
+# The Peanuts Native artwork is omitted from the custom home layout; never delete shared resources.
+
+# Replace only the launcher icon reference; preserve every drawable/mipmap used by the app.
+import re
+manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
+manifest_text = manifest.read_text(encoding="utf-8")
+manifest_text = re.sub(r'(android:(?:roundIcon|icon)=")[^"]+"',
+                       r'\1@android:drawable/sym_def_app_icon"', manifest_text)
+manifest.write_text(manifest_text, encoding="utf-8")
+
+
+
+# TPOY-FEx: selecting the extracted firmware folder also discovers prod.keys inside it.
+# The key file is copied through the existing validator; its contents are never logged.
+replace_once(main,
+    """        homeAction(content, "🔑   ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
+""",
+    "")
+replace_once(lib_settings,
+    """        card.addView(keysRow.view);
+""",
+    "")
+replace_once(lib_settings,
+    """            case REQ_FIRMWARE:
+                PeanutsPrefs.firmwareDir(a, p);""",
+    """            case REQ_FIRMWARE:
+                File discoveredKeys = findProdKeys(new File(p));
+                if (discoveredKeys != null) copyKeys(a, Uri.fromFile(discoveredKeys));
+                else Toasts.makeText(a, "No se encontró prod.keys dentro de la carpeta del firmware.", Toast.LENGTH_LONG).show();
+                PeanutsPrefs.firmwareDir(a, p);""")
+insert_once(lib_settings,
+    "    public static boolean result(Activity a, int request, int result, Intent data) {",
+    """    private static File findProdKeys(File root) {
+        if (root == null || !root.isDirectory()) return null;
+        File direct = new File(root, "prod.keys");
+        if (direct.isFile()) return direct;
+        File[] children = root.listFiles();
+        if (children == null) return null;
+        for (File child : children) {
+            if (child.isFile() && "prod.keys".equalsIgnoreCase(child.getName())) return child;
+        }
+        for (File child : children) {
+            if (child.isDirectory()) {
+                File found = findProdKeys(child);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+""")
+
+
+# A firmware scan produces a local file URI; copyKeys must open it as a FileInputStream.
+replace_once(lib_settings,
+    """        File tmp = new File(out.getPath() + "." + System.nanoTime() + ".tmp");   // one per pick: two picks at once never share it
+        ImporterPort imp = ImporterPort.get();
+        // the read too: a provider (a cloud one) can take seconds for the file, on the UI thread an ANR
+        new Thread(() -> {
+            try (InputStream in = a.getContentResolver().openInputStream(u); OutputStream o = new FileOutputStream(tmp)) {""",
+    """        File tmp = new File(out.getPath() + "." + System.nanoTime() + ".tmp");   // one per pick: two picks at once never share it
+        ImporterPort imp = ImporterPort.get();
+        // the read too: a provider (a cloud one) can take seconds for the file, on the UI thread an ANR
+        new Thread(() -> {
+            try (InputStream in = ("file".equalsIgnoreCase(u.getScheme()) ? new java.io.FileInputStream(new File(u.getPath())) : a.getContentResolver().openInputStream(u)); OutputStream o = new FileOutputStream(tmp)) {""")
+
+
+# TPOY-FEx: Home MODS shortcut opens the selected game's Mods & Cheats page.
+# Reuse Peanuts Native's per-game CheatsPage and ModImportUi (ZIP / Folder); no separate mod store or shared game directory.
+insert_once(main,
+    "        bananaTaps(frame);",
+    """        if (onHome()) attachTPOYModsButton(frame);
+""")
+insert_once(main,
+    "    private void fixGap(LinearLayout col, int gapDp) {",
+    """    private void attachTPOYModsButton(FrameLayout frame) {
+        Button mods = new Button(this);
+        mods.setText("MODS");
+        mods.setAllCaps(false);
+        mods.setTextSize(15);
+        mods.setTypeface(null, android.graphics.Typeface.BOLD);
+        mods.setTextColor(0xFFFFD54F);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xEE101827);
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(2), 0xFFFFD54F);
+        mods.setBackground(bg);
+        mods.setElevation(dp(8));
+        mods.setOnClickListener(v -> openTPOYMods());
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(112), dp(50),
+                Gravity.BOTTOM | Gravity.START);
+        lp.setMargins(dp(18), 0, 0, dp(24));
+        frame.addView(mods, lp);
+    }
+
+    private void openTPOYMods() {
+        // Use the launcher's live library list; Game.load() can be stale while the
+        // home screen is displaying a game that has just been recopiled/installed.
+        final List<Game> installed = new ArrayList<>(games);
+        if (installed.isEmpty()) {
+            Toast.makeText(this, "Primero recopila o instala un juego.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (installed.size() == 1) {
+            openTPOYModsFor(installed.get(0));
+            return;
+        }
+        String[] names = new String[installed.size()];
+        for (int i = 0; i < installed.size(); i++) names[i] = installed.get(i).name;
+        new AlertDialog.Builder(this).setTitle("Mods · Selecciona un juego")
+                .setItems(names, (selectionDialog, selectedIndex) -> openTPOYModsFor(installed.get(selectedIndex)))
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void openTPOYModsFor(Game game) {
+        // Open Peanuts Native's real ZIP / Folder import dialog immediately for this game.
+        dev.peanuts.settings.ModsSection.openImportPicker(this, game.titleId, game.name,
+                game.gameDir, game.packDir);
+    }
+
+""")
+
+
+# TPOY-FEx: dedicated Mods-only screen, black/yellow theme, original Peanuts Native ZIP/Folder importer.
+
+cheats_page = "android/app/src/main/java/dev/peanuts/mods/CheatsPage.java"
+mod_import_ui = "android/app/src/main/java/dev/peanuts/mods/ModImportUi.java"
+mods_section = "android/app/src/main/java/dev/peanuts/settings/ModsSection.java"
+
+insert_once(cheats_page,
+    "    private static Game openFor;",
+    """    private static boolean tpoyModsOnly;
+""")
+insert_once(cheats_page,
+    "    static void open(Activity a, Game g, String which, Runnable again) {",
+    """    /** TPOY-FEx: open only this game's Mods section, without the Cheats tab. */
+    public static void openModsOnly(Activity a, String titleId, String name, String gameDir, String packDir, Runnable again) {
+        tpoyModsOnly = true;
+        open(a, new Game(titleId, name, gameDir, packDir), MODS, again);
+    }
+
+    private static void modsOnlyPage(Activity a, LinearLayout content, Game g, boolean own) {
+        content.setBackgroundColor(0xFF000000);
+        dev.peanuts.settings.ModsSection.listChanged = CheatsPage::rebuild;
+        View section = dev.peanuts.settings.ModsSection.view(a, g.titleId, g.name, g.gameDir, g.packDir, true);
+        // Keep the real Peanuts Native import action, but show no section title, empty-state card,
+        // installed-mod rows, catalogue, or build controls in TPOY-FEx.
+        if (section instanceof ViewGroup) {
+            ViewGroup outer = (ViewGroup) section;
+            View body = outer.getChildCount() > 1 ? outer.getChildAt(1) : null;
+            if (body instanceof ViewGroup) {
+                ViewGroup rows = (ViewGroup) body;
+                View addRow = rows.getChildCount() == 0 ? null : rows.getChildAt(rows.getChildCount() - 1);
+                rows.removeAllViews();
+                if (addRow != null) rows.addView(addRow);
+            }
+            if (outer.getChildCount() > 0) outer.removeViewAt(0); // "MODS" section heading
+        }
+        LinearLayout shell = new LinearLayout(a);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setPadding(PUi.dp(a, 18), PUi.dp(a, 18), PUi.dp(a, 18), PUi.dp(a, 18));
+        shell.setBackgroundColor(0xFF000000);
+        shell.addView(section, new LinearLayout.LayoutParams(-1, -2));
+        content.addView(shell, new LinearLayout.LayoutParams(-1, -2));
+        styleTPOYMods(shell);
+    }
+
+    private static void styleTPOYMods(View view) {
+        if (view instanceof TextView) ((TextView) view).setTextColor(0xFFFFD54F);
+        if (view instanceof android.widget.Button) {
+            android.widget.Button b = (android.widget.Button) view;
+            b.setTextColor(0xFFFFD54F);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(0xFF080808);
+            bg.setCornerRadius(PUi.dp(view.getContext(), 12));
+            bg.setStroke(PUi.dp(view.getContext(), 1), 0xFFFFD54F);
+            b.setBackground(bg);
+        } else if (view instanceof LinearLayout || view instanceof android.widget.FrameLayout) {
+            view.setBackgroundColor(0xFF000000);
+        }
+        if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+            styleTPOYMods(((ViewGroup) view).getChildAt(i));
+    }
+
+""")
+replace_once(cheats_page,
+    "    private static void page(Activity a, LinearLayout content, Game g, boolean own) {",
+    """    private static void page(Activity a, LinearLayout content, Game g, boolean own) {
+        if (tpoyModsOnly) { modsOnlyPage(a, content, g, own); return; }""")
+# openTPOYModsFor() above already calls openModsOnly(); no second replacement needed.
+insert_once(mods_section,
+    "    private void install() {",
+    """    /** TPOY-FEx: Home's MODS button opens Peanuts Native's original ZIP / Folder picker directly. */
+    public static void openImportPicker(Activity a, String titleId, String gameName, String gameDir, String packDir) {
+        ModsSection section = new ModsSection(a, new SectionUi(a), titleId, gameName, gameDir, packDir);
+        section.ownInstall = true;
+        current = section;
+        section.install();
+    }
+
+""")
+replace_once(mods_section,
+    'ui.button("Install mod…", SectionUi.PRIMARY, v -> install())',
+    'ui.button("Agregar mods", SectionUi.PRIMARY, v -> install())')
+replace_once(mod_import_ui,
+    'box.text("Pick the mod\'s folder (with romfs/exefs inside, or an Atmosphère-layout folder), or its zip. "',
+    'box.text("Selecciona el ZIP o la carpeta del mod para el juego actual. "')
+replace_once(mod_import_ui,
+    'row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); })',
+    'row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); })')
+replace_once(mod_import_ui,
+    'row(a, "🗜️", "Zip file", v -> { d[0].dismiss(); onZip.run(); })',
+    'row(a, "🗜️", "ZIP", v -> { d[0].dismiss(); onZip.run(); })')
+replace_once(mod_import_ui,
+    'd[0] = sheet(a, "Install mod", box);\n        d[0].show();',
+    """d[0] = sheet(a, "Agregar mods", box);
+        d[0].setOnShowListener(shown -> {
+            android.view.Window w = d[0].getWindow();
+            if (w != null) w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+            styleTPOYModDialog(d[0].getWindow() == null ? box : d[0].getWindow().getDecorView());
+            for (int which : new int[] {android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEGATIVE}) {
+                android.widget.Button b = d[0].getButton(which);
+                if (b != null) b.setTextColor(0xFFFFD54F);
+            }
+        });
+        d[0].show();""")
+insert_once(mod_import_ui,
+    "    public static void pickFolder(Activity a, int request) {",
+    """    private static void styleTPOYModDialog(android.view.View v) {
+        if (v instanceof android.widget.TextView) ((android.widget.TextView) v).setTextColor(0xFFFFD54F);
+        if (v instanceof android.view.ViewGroup) {
+            v.setBackgroundColor(0xFF000000);
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) styleTPOYModDialog(g.getChildAt(i));
+        }
+    }
+
+""")
+
+replace_once(cheats_page,
+    """    private static void close() {
+        openFor = null;
+        leaveGet();""",
+    """    private static void close() {
+        openFor = null;
+        tpoyModsOnly = false;
+        leaveGet();""")
+
+
+# TPOY-FEx: this launcher accepts and prepares only DRAGON BALL: Sparking! ZERO.
+# The APK build also passes -PnxGames with this one profile; these runtime checks
+# prevent imports, copied folders and the home launcher from accepting another title.
+SPARKING_ZERO_ID = "010035F022078000"
+
+replace_once(main,
+    "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;",
+    "    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\n    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;")
+replace_once(main,
+    """        games.clear();
+        games.addAll(Game.load(this));
+        refreshTpoyPlayButton();""",
+    """        games.clear();
+        for (Game g : Game.load(this)) {
+            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(g.titleId)) games.add(g);
+        }
+        refreshTpoyPlayButton();""")
+insert_once(main,
+    "                List<String> members = Pack.nupMembers(g);",
+    """                if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(k.id)) {
+                    k.error = "Este launcher solo acepta DRAGON BALL: Sparking! ZERO (Title ID " + TPOY_ONLY_TITLE_ID + ").";
+                    continue;
+                }
+""")
+replace_once(main,
+    "                for (int m = 1; m < members.size(); m++) {",
+    """                for (int m = 1; m < members.size(); m++) {
+                    if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(members.get(m))) continue;""")
+replace_once(game_copy,
+    "final class GameCopy {\n    private GameCopy() {}",
+    "final class GameCopy {\n    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\n    private GameCopy() {}")
+replace_once(game_copy,
+    """                if (!part.renameTo(dest)) throw new IOException("cannot rename " + part + " to " + dest);
+                done = dest;
+                Prefs.of(a).edit().putString("copied_from_" + dest.getName(), u.toString()).commit();""",
+    """                if (!part.renameTo(dest)) throw new IOException("cannot rename " + part + " to " + dest);
+                String copiedTitleId = Pack.titleIdOf(dest);
+                if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(copiedTitleId)) {
+                    deleteTree(dest);
+                    throw new IOException("Solo se permite copiar DRAGON BALL: Sparking! ZERO (Title ID " + TPOY_ONLY_TITLE_ID + ").");
+                }
+                done = dest;
+                Prefs.of(a).edit().putString("copied_from_" + dest.getName(), u.toString()).commit();""")
+replace_once(library,
+    """            if (r.status() != READY || r.game == null) continue;
+            if (id == null || id.equalsIgnoreCase(r.id())) return true;""",
+    """            if (r.status() != READY || r.game == null) continue;
+            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && (id == null || id.equalsIgnoreCase(r.id()))) return true;""")
+replace_once(library,
+    """        for (Row r : l.rows()) if (r.status() == READY && r.game != null) return true;""",
+    """        for (Row r : l.rows()) if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) return true;""")
+replace_once(library,
+    """                if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""",
+    """                if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""")
+replace_once(library,
+    """        if (id != null) {
+            for (Row r : readyRows) {
+                if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""",
+    """        if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(id)) {
+            for (Row r : readyRows) {
+                if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""")
+# Keep the existing fallback, but restrict it to the one allowed title.
+replace_once(library,
+    """            if (r.status() == READY && r.game != null) {
+                saveTPOYReady(a, r.id());""",
+    """            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {
+                saveTPOYReady(a, r.id());""")
