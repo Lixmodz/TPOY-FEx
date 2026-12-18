@@ -975,6 +975,30 @@ replace_line_containing(touch_controls,
 
 game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
 
+insert_once(game_activity,
+    "    @Override protected void onResume() {",
+    """    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != 7418 && request != 7419) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        android.net.Uri picked = data.getData();
+        try {
+            getContentResolver().takePersistableUriPermission(picked,
+                    data.getFlags() & (android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
+        } catch (SecurityException ignored) {}
+        getSharedPreferences("launcher", MODE_PRIVATE).edit()
+                .putString("tpoy_import_save_uri", picked.toString())
+                .putBoolean("tpoy_import_save_tree", request == 7419)
+                .putString("tpoy_import_save_title", titleId())
+                .putString("tpoy_import_save_name", getIntent().getStringExtra("name"))
+                .putString("tpoy_import_save_game", getIntent().getStringExtra("game"))
+                .putString("tpoy_import_save_pack", getIntent().getStringExtra("pack"))
+                .commit();
+        end();
+    }
+
+""")
+
 # TPOY-FEx: simplify the pause screen to its single Spanish label.
 replace_once(game_activity,
     '        pausedView.setText("Paused\\n\\nTap to continue  (A or Start on a gamepad)");',
@@ -1129,17 +1153,34 @@ insert_once(game_activity,
                             boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
                             tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
                         } else if (which == 4) {
-                            // Return to the launcher before importing: the game process must release its save lock.
-                            tpoyPrefs.edit()
-                                    .putString("tpoy_import_save_title", titleId())
-                                    .putString("tpoy_import_save_name", getIntent().getStringExtra("name"))
-                                    .putString("tpoy_import_save_game", getIntent().getStringExtra("game"))
-                                    .putString("tpoy_import_save_pack", getIntent().getStringExtra("pack"))
-                                    .putBoolean("tpoy_import_save_pending", true)
-                                    .commit();
-                            finish();
-                            new Handler(Looper.getMainLooper()).postDelayed(
-                                    () -> android.os.Process.killProcess(android.os.Process.myPid()), 350);
+                            String[] saveChoices = {"Save Zip", "Folder"};
+                            android.widget.ArrayAdapter<String> saveAdapter = new android.widget.ArrayAdapter<String>(
+                                    this, android.R.layout.simple_list_item_1, saveChoices) {
+                                @Override public android.view.View getView(int position, android.view.View convertView, android.view.ViewGroup parent) {
+                                    android.widget.TextView label = (android.widget.TextView) super.getView(position, convertView, parent);
+                                    label.setTextColor(0xFFFFD54F);
+                                    label.setTextSize(17);
+                                    label.setPadding(28, 22, 28, 22);
+                                    return label;
+                                }
+                            };
+                            android.app.AlertDialog saveDialog = new android.app.AlertDialog.Builder(this)
+                                    .setTitle("Import Save").setAdapter(saveAdapter, (sd, choice) -> {
+                                        android.content.Intent picker;
+                                        int request;
+                                        if (choice == 0) {
+                                            picker = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+                                                    .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*");
+                                            request = 7418;
+                                        } else {
+                                            picker = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
+                                            request = 7419;
+                                        }
+                                        startActivityForResult(picker, request);
+                                    }).setNegativeButton("Cerrar", null).create();
+                            saveDialog.setOnShowListener(sd -> saveDialog.getWindow().setBackgroundDrawable(
+                                    new android.graphics.drawable.ColorDrawable(0xFF000000)));
+                            saveDialog.show();
                         }
                     }).setNegativeButton("Cerrar", null).show();
         });
@@ -1183,7 +1224,12 @@ replace_once(save_ui,
     'new String[] {"A .zip (from Back up saves, or a zipped save folder)", "A save folder"}',
     'new String[] {"Save Zip", "Folder"}')
 replace_once(save_ui,
-    '    /** Import save…: a .zip or a folder, through the system picker */',
+    '    static void importPicked(MainActivity a, Game g, Uri doc, boolean tree) {
+        if (!ready(a, g, "import")) return;
+        stage(a, g, doc, tree);
+    }
+
+    /** Import save…: a .zip or a folder, through the system picker */',
     """    private static void tpoyImportTint(android.view.View v) {
         if (v instanceof android.widget.TextView) ((android.widget.TextView) v).setTextColor(0xFFFFD54F);
         if (v instanceof android.view.ViewGroup) {
@@ -1223,15 +1269,18 @@ replace_once(main_activity,
     "        resumed = true;\n        if (gameBox != null && Game.load(this).size() != games.size()) refresh();",
     """        resumed = true;
         android.content.SharedPreferences tpoyImport = getSharedPreferences("launcher", MODE_PRIVATE);
-        if (tpoyImport.getBoolean("tpoy_import_save_pending", false)) {
+        String pickedSaveUri = tpoyImport.getString("tpoy_import_save_uri", null);
+        if (pickedSaveUri != null) {
+            boolean pickedTree = tpoyImport.getBoolean("tpoy_import_save_tree", false);
             Game importGame = new Game(
                     tpoyImport.getString("tpoy_import_save_title", ""),
                     tpoyImport.getString("tpoy_import_save_name", "Game"),
                     tpoyImport.getString("tpoy_import_save_game", ""),
                     tpoyImport.getString("tpoy_import_save_pack", ""));
-            tpoyImport.edit().remove("tpoy_import_save_pending").commit();
+            tpoyImport.edit().remove("tpoy_import_save_uri").remove("tpoy_import_save_tree").commit();
+            android.net.Uri pickedUri = android.net.Uri.parse(pickedSaveUri);
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
-                    () -> { if (!isFinishing()) SaveUi.importPick(this, importGame); }, 700);
+                    () -> { if (!isFinishing()) SaveUi.importPicked(this, importGame, pickedUri, pickedTree); }, 650);
         }
         if (gameBox != null && Game.load(this).size() != games.size()) refresh();""")
 
