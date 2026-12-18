@@ -1932,8 +1932,8 @@ replace_once(mods_section,
     'ui.button("Install mod…", SectionUi.PRIMARY, v -> install())',
     'ui.button("Agregar mods", SectionUi.PRIMARY, v -> install())')
 replace_once(mod_import_ui,
-    'box.text("Pick the mod\'s folder (with romfs/exefs inside, or an Atmosphère-layout folder), or its zip. "',
-    '')
+    'box.text("Pick the mod\\'s folder (with romfs/exefs inside, or an Atmosphère-layout folder), or its zip. " + "No mod is downloaded or checked against a catalog, only files already on this device are added.");',
+    '// TPOY-FEx: remove the explanatory paragraph; keep the Folder and ZIP choices.')
 replace_once(mod_import_ui,
     'row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); })',
     'row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); })')
