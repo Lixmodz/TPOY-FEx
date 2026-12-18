@@ -1887,16 +1887,7 @@ replace_once(cheats_page,
     "    private static void page(Activity a, LinearLayout content, Game g, boolean own) {",
     """    private static void page(Activity a, LinearLayout content, Game g, boolean own) {
         if (tpoyModsOnly) { modsOnlyPage(a, content, g, own); return; }""")
-replace_once(main,
-    """        gameSettings(game);
-        View entry = dev.peanuts.mods.CheatsPage.entry(this, game.titleId, game.name,
-                game.gameDir, game.packDir, this::gameSettingsAgain);
-        if (entry instanceof ViewGroup && ((ViewGroup) entry).getChildCount() > 1) {
-            ((ViewGroup) entry).getChildAt(1).performClick();
-        }""",
-    """        gameSettings(game);
-        dev.peanuts.mods.CheatsPage.openModsOnly(this, game.titleId, game.name,
-                game.gameDir, game.packDir, this::gameSettingsAgain);""")
+# openTPOYModsFor() above already calls openModsOnly(); no second replacement needed.
 replace_once(mods_section,
     'ui.button("Install mod…", SectionUi.PRIMARY, v -> install())',
     'ui.button("Agregar mods", SectionUi.PRIMARY, v -> install())')
