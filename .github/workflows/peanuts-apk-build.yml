@@ -12,8 +12,6 @@ concurrency:
 
 jobs:
   build-debug-apk:
-    # The upstream on-device packer build uses macOS tooling (zsh, .NET NativeAOT).
-    # macOS 14 runners were retired; use the supported macOS 15 ARM64 image.
     runs-on: macos-15
     timeout-minutes: 300
     steps:
@@ -22,8 +20,26 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Install FFmpeg for loading-video enhancement
+        run: brew install ffmpeg
+
       - name: Apply TPOY-FEx interface customizations
         run: python3 tools/apply-tpoy-ui.py
+
+      - name: Upscale and sharpen loading background video
+        shell: bash
+        run: |
+          set -euo pipefail
+          VIDEO="engine/peanuts-native/android/app/src/main/res/raw/tpoy_loading_background.mp4"
+          ENHANCED="$RUNNER_TEMP/tpoy_loading_background_enhanced.mp4"
+          test -s "$VIDEO"
+          ffmpeg -hide_banner -y -i "$VIDEO" \
+            -vf "scale=iw*2:ih*2:flags=lanczos,unsharp=5:5:0.55:5:5:0.0" \
+            -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -an "$ENHANCED"
+          mv "$ENHANCED" "$VIDEO"
+          echo "Enhanced video:"
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$VIDEO"
+          ls -lh "$VIDEO"
 
       - name: Verify pinned engine revision
         shell: bash
@@ -56,9 +72,6 @@ jobs:
             echo "::error::Android sdkmanager was not found under ANDROID_HOME=$ANDROID_HOME"
             exit 1
           fi
-
-          # sdkmanager can close stdin after accepting licenses; tolerate yes receiving SIGPIPE,
-          # but still fail if sdkmanager itself returns a non-zero status.
           set +e
           yes | "$SDKMANAGER" --licenses >/dev/null
           license_status=( "${PIPESTATUS[@]}" )
@@ -67,7 +80,6 @@ jobs:
             echo "::error::sdkmanager license acceptance failed (exit ${license_status[1]})"
             exit "${license_status[1]}"
           fi
-
           "$SDKMANAGER" \
             "platform-tools" \
             "platforms;android-36" \
@@ -82,10 +94,7 @@ jobs:
           set -euo pipefail
           ./android/ondevice/build.sh "$RUNNER_TEMP/peanuts-native-build" all
           STAGE="$RUNNER_TEMP/peanuts-native-build/stage"
-          # Peanuts-specific Android modules and worker (_nxyaz0, _nxaes, nxpack_worker).
-          # The upstream macOS packer script does not invoke this Peanuts hook itself.
           sh ./dm/peanuts/pack_worker/build.sh "$STAGE" "$RUNNER_TEMP/peanuts-native-build/py/prefix/include/python3.14"
-          # Match the complete stage contract enforced by android/app/build.gradle.
           for file in \
             lib/libpython3.14.so \
             lib/libnxpack.so \
@@ -112,7 +121,7 @@ jobs:
       - name: Configure Android SDK path
         working-directory: engine/peanuts-native/android/app
         run: |
-          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          printf 'sdk.dir=%s\\n' "$ANDROID_HOME" > local.properties
 
       - name: Build debug APK with generic Peanuts host
         working-directory: engine/peanuts-native/android/app
