@@ -1813,7 +1813,7 @@ insert_once(main,
     }
 
     private void openTPOYModsFor(Game game) {
-        gameSettings(game);
+        // Open the dedicated Mods-only page directly; do not show Peanuts Native game settings first.
         dev.peanuts.mods.CheatsPage.openModsOnly(this, game.titleId, game.name,
                 game.gameDir, game.packDir, this::gameSettingsAgain);
     }
