@@ -1232,12 +1232,6 @@ insert_once(game_activity,
 # TPOY-FEx: expose the existing safe save-import flow from the in-game T menu.
 save_ui = "android/app/src/main/java/dev/nxnative/android/SaveUi.java"
 replace_once(save_ui,
-    'new dev.peanuts.ui.Sheet(a).setTitle("Import " + UserSaves.saveOf(a, g, "save") + " from")',
-    'new dev.peanuts.ui.Sheet(a).setTitle("Import Save")')
-replace_once(save_ui,
-    'new String[] {"A .zip (from Back up saves, or a zipped save folder)", "A save folder"}',
-    'new String[] {"Save Zip", "Folder"}')
-replace_once(save_ui,
     """    static void importPick(MainActivity a, Game g) {
         if (!ready(a, g, "import")) return;
         new dev.peanuts.ui.Sheet(a).setTitle("Import " + UserSaves.saveOf(a, g, "save") + " from")   // PEANUTS: whose
