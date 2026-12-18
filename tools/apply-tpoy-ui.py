@@ -471,9 +471,7 @@ for mipmap_dir in (ROOT / "android/app/src/main/res").glob("mipmap*"):
 unused_drawable_dir = ROOT / "android/app/src/main/res/drawable"
 if unused_drawable_dir.is_dir():
     shutil.rmtree(unused_drawable_dir)
-manifest = "android/app/src/main/AndroidManifest.xml"
-replace_once(manifest, 'android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/dragon_ball_sparking_zero"')
-replace_once(manifest, 'android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@drawable/dragon_ball_sparking_zero"')
+# Keep the manifest icon reference already configured above; this cleanup only removes res/drawable.
 
 copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
 replace_once(copy,
