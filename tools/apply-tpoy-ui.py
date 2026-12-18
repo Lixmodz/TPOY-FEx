@@ -1686,8 +1686,8 @@ insert_once(shortcuts,
 
 """)
 replace_once(main,
-    "        super.onCreate(savedInstanceState);",
-    "        super.onCreate(savedInstanceState);\n        Shortcuts.disableGameShortcuts(this);")
+    "        super.onCreate(saved);",
+    "        super.onCreate(saved);\n        Shortcuts.disableGameShortcuts(this);")
 
 # TPOY-FEx: keep the T menu and its transparency/visibility controls; Import Save is removed.
 
