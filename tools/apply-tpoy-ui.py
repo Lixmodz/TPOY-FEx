@@ -1447,9 +1447,9 @@ for source in (ROOT / "android" / "app" / "src").rglob("*"):
             original = source.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
-        updated = re.sub(r"(?<![A-Za-z0-9_])R\\.drawable\\.[A-Za-z0-9_]+",
+        updated = re.sub(r"(?<![A-Za-z0-9_])R\.drawable\.[A-Za-z0-9_]+",
                          "android.R.drawable.sym_def_app_icon", original)
-        updated = re.sub(r"(?<![A-Za-z0-9_])R\\.mipmap\\.[A-Za-z0-9_]+",
+        updated = re.sub(r"(?<![A-Za-z0-9_])R\.mipmap\.[A-Za-z0-9_]+",
                          "android.R.drawable.sym_def_app_icon", updated)
         updated = re.sub(r"@drawable/[A-Za-z0-9_]+",
                          "@android:drawable/sym_def_app_icon", updated)
