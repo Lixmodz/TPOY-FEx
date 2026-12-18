@@ -148,9 +148,7 @@ replace_once(main, old_home, new_home)
 upscaler = "android/app/src/main/java/dev/nxnative/android/GameUpscaler.java"
 insert_once(upscaler,
     "    private GameUpscaler() {}",
-    """    private GameUpscaler() {}
-
-    /** TPOY-FEx: expose only Bilinear and SGSR, using the original live Peanuts Native controls. */
+    """    /** TPOY-FEx: expose only Bilinear and SGSR, using the original live Peanuts Native controls. */
     static void showTPOYPicker(android.app.Activity a, String titleId) {
         int current = mode(a, titleId);
         if (!ownMode(a, titleId) || (current != 1 && current != 4)) {
