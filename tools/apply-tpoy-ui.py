@@ -1012,6 +1012,21 @@ game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.jav
 
 insert_once(game_activity,
     "    @Override protected void onResume() {",
+    """    private void styleTPOYDialogView(android.view.View view) {
+        if (view instanceof android.widget.TextView) {
+            ((android.widget.TextView) view).setTextColor(0xFFFFD54F);
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                styleTPOYDialogView(group.getChildAt(i));
+            }
+        }
+    }
+
+""");
+insert_once(game_activity,
+    "    @Override protected void onResume() {",
     """    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
         super.onActivityResult(request, result, data);
         if (request != 7418 && request != 7419) return;
