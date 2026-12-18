@@ -1972,36 +1972,24 @@ replace_once(main,
     "    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\n    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;")
 replace_once(main,
     """        games.clear();
-        for (Game g : Game.load(this)) {
-            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(g.titleId)) games.add(g);
-        }
+        games.addAll(Game.load(this));
         refreshTpoyPlayButton();""",
     """        games.clear();
         for (Game g : Game.load(this)) {
             if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(g.titleId)) games.add(g);
-        }""")
-replace_once(main,
-    """                List<String> members = Pack.nupMembers(g);   // a collection's .nup: a card per game in it, each with its own pack
-                fill(k, single && members.size() < 2);
-                for (int m = 1; m < members.size(); m++) {
-                    Pick o = new Pick(g);
-                    o.id = members.get(m);
-                    out.add(o);
-                    fill(o, false);
-                }""",
+        }
+        refreshTpoyPlayButton();""")
+insert_once(main,
+    "                List<String> members = Pack.nupMembers(g);",
     """                if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(k.id)) {
                     k.error = "Este launcher solo acepta DRAGON BALL: Sparking! ZERO (Title ID " + TPOY_ONLY_TITLE_ID + ").";
                     continue;
                 }
-                List<String> members = Pack.nupMembers(g);
-                fill(k, single && members.size() < 2);
-                for (int m = 1; m < members.size(); m++) {
-                    if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(members.get(m))) continue;
-                    Pick o = new Pick(g);
-                    o.id = members.get(m);
-                    out.add(o);
-                    fill(o, false);
-                }""")
+""")
+insert_once(main,
+    "                for (int m = 1; m < members.size(); m++) {",
+    """                    if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(members.get(m))) continue;
+""")
 replace_once(game_copy,
     "final class GameCopy {\n    private GameCopy() {}",
     "final class GameCopy {\n    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\n    private GameCopy() {}")
