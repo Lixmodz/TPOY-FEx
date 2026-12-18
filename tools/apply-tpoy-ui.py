@@ -670,7 +670,8 @@ manifest = "android/app/src/main/AndroidManifest.xml"
 replace_once(manifest, 'android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"')
 replace_once(manifest, 'android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher"')
 # Create the bubble mascot as a native vector asset (no external runtime dependency).
-bubble = ROOT / "android/app/src/main/res/drawable/tpoy_bubble.xml"
+bubble = ROOT / "android/app/src/main/res/drawable-nodpi-v4/tpoy_bubble.xml"
+bubble.parent.mkdir(parents=True, exist_ok=True)
 bubble.write_text("""<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
