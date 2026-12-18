@@ -516,9 +516,24 @@ replace_once(prepare_dialog,
                 }
             });
             prepDialog.show();""",
-    """            // TPOY-FEx: minimal confirmation; keep only the two actions and the original build callback.
-            new dev.peanuts.ui.Sheet(a).setPositiveButton("Preparar", (x, w) -> go.run())
-                    .setNegativeButton("Cancelar", null).show();""")
+    """            // TPOY-FEx: compact black confirmation with yellow actions; preserve the original build callback.
+            AlertDialog prepDialog = new dev.peanuts.ui.Sheet(a).setTitle("Preparar " + prof.name + "?")
+                    .setPositiveButton("Preparar", (x, w) -> go.run())
+                    .setNegativeButton("Cancelar", null).create();
+            prepDialog.setOnShowListener(shown -> {
+                android.view.Window window = prepDialog.getWindow();
+                if (window != null) {
+                    window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+                    window.setLayout(Math.min((int)(a.getResources().getDisplayMetrics().density * 300),
+                            a.getResources().getDisplayMetrics().widthPixels - (int)(a.getResources().getDisplayMetrics().density * 48)),
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                }
+                for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+                    android.widget.Button action = prepDialog.getButton(which);
+                    if (action != null) action.setTextColor(0xFFFFD54F);
+                }
+            });
+            prepDialog.show();""")
 
 replace_once(library,
     "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)",
