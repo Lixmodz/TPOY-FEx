@@ -58,6 +58,7 @@ def insert_once(path: str, anchor: str, addition: str) -> None:
     p.write_text(s.replace(anchor, addition + anchor, 1), encoding="utf-8")
 
 main = "android/app/src/main/java/dev/nxnative/android/MainActivity.java"
+game_copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
 side = "android/app/src/main/java/dev/nxnative/android/SidePanel.java"
 lib_settings = "android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java"
 library = "android/app/src/main/java/dev/peanuts/ui/Library.java"
@@ -1958,3 +1959,81 @@ replace_once(cheats_page,
         openFor = null;
         tpoyModsOnly = false;
         leaveGet();""")
+
+
+# TPOY-FEx: this launcher accepts and prepares only DRAGON BALL: Sparking! ZERO.
+# The APK build also passes -PnxGames with this one profile; these runtime checks
+# prevent imports, copied folders and the home launcher from accepting another title.
+SPARKING_ZERO_ID = "010035F022078000"
+
+replace_once(main,
+    "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;",
+    "    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\\n    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;")
+replace_once(main,
+    """        games.clear();
+        games.addAll(Game.load(this));""",
+    """        games.clear();
+        for (Game g : Game.load(this)) {
+            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(g.titleId)) games.add(g);
+        }""")
+replace_once(main,
+    """                List<String> members = Pack.nupMembers(g);   // a collection's .nup: a card per game in it, each with its own pack
+                fill(k, single && members.size() < 2);
+                for (int m = 1; m < members.size(); m++) {
+                    Pick o = new Pick(g);
+                    o.id = members.get(m);
+                    out.add(o);
+                    fill(o, false);
+                }""",
+    """                if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(k.id)) {
+                    k.error = "Este launcher solo acepta DRAGON BALL: Sparking! ZERO (Title ID " + TPOY_ONLY_TITLE_ID + ").";
+                    continue;
+                }
+                List<String> members = Pack.nupMembers(g);
+                fill(k, single && members.size() < 2);
+                for (int m = 1; m < members.size(); m++) {
+                    if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(members.get(m))) continue;
+                    Pick o = new Pick(g);
+                    o.id = members.get(m);
+                    out.add(o);
+                    fill(o, false);
+                }""")
+replace_once(game_copy,
+    "final class GameCopy {\\n    private GameCopy() {}",
+    "final class GameCopy {\\n    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\\n    private GameCopy() {}")
+replace_once(game_copy,
+    """                if (!part.renameTo(dest)) throw new IOException("cannot rename " + part + " to " + dest);
+                done = dest;
+                Prefs.of(a).edit().putString("copied_from_" + dest.getName(), u.toString()).commit();""",
+    """                if (!part.renameTo(dest)) throw new IOException("cannot rename " + part + " to " + dest);
+                String copiedTitleId = Pack.titleIdOf(dest);
+                if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(copiedTitleId)) {
+                    deleteTree(dest);
+                    throw new IOException("Solo se permite copiar DRAGON BALL: Sparking! ZERO (Title ID " + TPOY_ONLY_TITLE_ID + ").");
+                }
+                done = dest;
+                Prefs.of(a).edit().putString("copied_from_" + dest.getName(), u.toString()).commit();""")
+replace_once(library,
+    """            if (r.status() != READY || r.game == null) continue;
+            if (id == null || id.equalsIgnoreCase(r.id())) return true;""",
+    """            if (r.status() != READY || r.game == null) continue;
+            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && (id == null || id.equalsIgnoreCase(r.id()))) return true;""")
+replace_once(library,
+    """        for (Row r : l.rows()) if (r.status() == READY && r.game != null) return true;""",
+    """        for (Row r : l.rows()) if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) return true;""")
+replace_once(library,
+    """                if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""",
+    """                if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""")
+replace_once(library,
+    """            if (id != null) {
+            for (Row r : readyRows) {
+                if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""",
+    """            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(id)) {
+            for (Row r : readyRows) {
+                if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""")
+# Keep the existing fallback, but restrict it to the one allowed title.
+replace_once(library,
+    """            if (r.status() == READY && r.game != null) {
+                saveTPOYReady(a, r.id());""",
+    """            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {
+                saveTPOYReady(a, r.id());""")
