@@ -1584,7 +1584,7 @@ replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java"
     private void readPrefs() {""")
 
 replace_once(game_activity,
-    'String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")};',
+    'String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"), "Import Save"};',
     'String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Transparencia de controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")};')
 replace_once(game_activity,
     '''                        } else if (which == 2) {
