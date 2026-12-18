@@ -1642,6 +1642,28 @@ replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java"
         if (!on) return;
         drawControls(c);""")
 
+# TPOY-FEx: disable per-game launcher shortcuts so long-pressing the app cannot start a game.
+shortcuts = "android/app/src/main/java/dev/nxnative/android/Shortcuts.java"
+insert_once(shortcuts,
+    "    static String id(Game g) {",
+    """    static void disableGameShortcuts(android.content.Context context) {
+        android.content.pm.ShortcutManager manager = context.getSystemService(android.content.pm.ShortcutManager.class);
+        if (manager == null) return;
+        try {
+            manager.removeAllDynamicShortcuts();
+            java.util.List<String> pinned = new java.util.ArrayList<>();
+            for (android.content.pm.ShortcutInfo info : manager.getPinnedShortcuts()) pinned.add(info.getId());
+            if (!pinned.isEmpty()) manager.disableShortcuts(pinned, "Use Jugar dentro de TPOY-FEx");
+        } catch (RuntimeException error) {
+            android.util.Log.w("TPOY-FEx", "Could not clear game shortcuts", error);
+        }
+    }
+
+""")
+replace_once(main,
+    "        super.onCreate(savedInstanceState);",
+    "        super.onCreate(savedInstanceState);\n        Shortcuts.disableGameShortcuts(this);")
+
 # TPOY-FEx: keep the T menu and its transparency/visibility controls; Import Save is removed.
 
 
