@@ -1765,3 +1765,60 @@ replace_once(lib_settings,
         // the read too: a provider (a cloud one) can take seconds for the file, on the UI thread an ANR
         new Thread(() -> {
             try (InputStream in = ("file".equalsIgnoreCase(u.getScheme()) ? new java.io.FileInputStream(new File(u.getPath())) : a.getContentResolver().openInputStream(u)); OutputStream o = new FileOutputStream(tmp)) {""")
+
+
+# TPOY-FEx: Home MODS shortcut opens the selected game's Mods & Cheats page.
+# Reuse Peanuts Native's per-game CheatsPage and ModImportUi (ZIP / Folder); no separate mod store or shared game directory.
+insert_once(main,
+    "        bananaTaps(frame);",
+    """        if (onHome()) attachTPOYModsButton(frame);
+""")
+insert_once(main,
+    "    private void fixGap(LinearLayout col, int gapDp) {",
+    """    private void attachTPOYModsButton(FrameLayout frame) {
+        Button mods = new Button(this);
+        mods.setText("MODS");
+        mods.setAllCaps(false);
+        mods.setTextSize(15);
+        mods.setTypeface(null, android.graphics.Typeface.BOLD);
+        mods.setTextColor(0xFFFFD54F);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xEE101827);
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(2), 0xFFFFD54F);
+        mods.setBackground(bg);
+        mods.setElevation(dp(8));
+        mods.setOnClickListener(v -> openTPOYMods());
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(112), dp(50),
+                Gravity.BOTTOM | Gravity.START);
+        lp.setMargins(dp(18), 0, 0, dp(24));
+        frame.addView(mods, lp);
+    }
+
+    private void openTPOYMods() {
+        List<Game> installed = Game.load(this);
+        if (installed.isEmpty()) {
+            Toast.makeText(this, "Primero agrega un juego.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (installed.size() == 1) {
+            openTPOYModsFor(installed.get(0));
+            return;
+        }
+        String[] names = new String[installed.size()];
+        for (int i = 0; i < installed.size(); i++) names[i] = installed.get(i).name;
+        new AlertDialog.Builder(this).setTitle("Mods · Selecciona un juego")
+                .setItems(names, (dialog, which) -> openTPOYModsFor(installed.get(which)))
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void openTPOYModsFor(Game game) {
+        gameSettings(game);
+        View entry = dev.peanuts.mods.CheatsPage.entry(this, game.titleId, game.name,
+                game.gameDir, game.packDir, this::gameSettingsAgain);
+        if (entry instanceof ViewGroup && ((ViewGroup) entry).getChildCount() > 1) {
+            ((ViewGroup) entry).getChildAt(1).performClick();
+        }
+    }
+
+""")
