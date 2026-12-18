@@ -1876,7 +1876,7 @@ insert_once(cheats_page,
             bg.setCornerRadius(PUi.dp(view.getContext(), 12));
             bg.setStroke(PUi.dp(view.getContext(), 1), 0xFFFFD54F);
             b.setBackground(bg);
-        } else if (view instanceof LinearLayout || view instanceof FrameLayout) {
+        } else if (view instanceof LinearLayout || view instanceof android.widget.FrameLayout) {
             view.setBackgroundColor(0xFF000000);
         }
         if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
@@ -1935,3 +1935,12 @@ insert_once(mod_import_ui,
     }
 
 """)
+
+replace_once(cheats_page,
+    """    private static void close() {
+        openFor = null;
+        leaveGet();""",
+    """    private static void close() {
+        openFor = null;
+        tpoyModsOnly = false;
+        leaveGet();""")
