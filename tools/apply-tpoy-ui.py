@@ -9,6 +9,8 @@ brand_asset = REPO / "assets" / "dragon_ball_sparking_zero.png"
 brand_target = ROOT / "android/app/src/main/res/drawable-nodpi/dragon_ball_sparking_zero.png"
 background_asset = REPO / "assets" / "tpoy_home_background.png"
 background_target = ROOT / "android/app/src/main/res/drawable-nodpi/tpoy_home_background.png"
+loading_video_asset = REPO / "assets" / "tpoy_loading_background.mp4"
+loading_video_target = ROOT / "android/app/src/main/res/raw/tpoy_loading_background.mp4"
 if not brand_asset.is_file():
     raise SystemExit(f"Missing launcher logo asset: {brand_asset}")
 if not background_asset.is_file():
@@ -16,6 +18,10 @@ if not background_asset.is_file():
 brand_target.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(brand_asset, brand_target)
 shutil.copy2(background_asset, background_target)
+if not loading_video_asset.is_file():
+    raise SystemExit(f"Missing loading background video: {loading_video_asset}")
+loading_video_target.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(loading_video_asset, loading_video_target)
 
 def replace_once(path: str, old: str, new: str) -> None:
     p = ROOT / path
@@ -777,10 +783,23 @@ replace_once(prepare_cover,
     """        setClickable(true);
         setBackgroundColor(android.graphics.Color.BLACK);
 
+        android.widget.VideoView video = new android.widget.VideoView(a);
+        video.setVideoURI(android.net.Uri.parse("android.resource://" + a.getPackageName() + "/" + R.raw.tpoy_loading_background));
+        video.setOnPreparedListener(mp -> {
+            mp.setLooping(true);
+            mp.setVolume(0f, 0f);
+            video.start();
+        });
+        video.setOnErrorListener((mp, what, extra) -> {
+            android.util.Log.w("TPOY-FEx", "Loading background video unavailable: " + what + "/" + extra);
+            return true;
+        });
+        addView(video, new LayoutParams(-1, -1));
+
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER);
-        int pad = PUi.dp(a, 24);
+        col.setGravity(Gravity.START);
+        int pad = PUi.dp(a, 8);
         col.setPadding(pad, pad, pad, pad);
 
         bar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
@@ -788,19 +807,22 @@ replace_once(prepare_cover,
         bar.setMax(1000);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFFD54F));
         bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF454545));
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(PUi.dp(a, 300), PUi.dp(a, 6));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(PUi.dp(a, 116), PUi.dp(a, 4));
         col.addView(bar, bp);
 
         count = new TextView(a);
         count.setText("0%");
         count.setTextColor(0xFFFFD54F);
         count.setTextSize(18);
-        count.setGravity(Gravity.CENTER);
+        count.setGravity(Gravity.START);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
-        cp.topMargin = PUi.dp(a, 10);
+        cp.topMargin = PUi.dp(a, 3);
         col.addView(count, cp);
 
-        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));""")
+        LayoutParams progressPosition = new LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        progressPosition.leftMargin = PUi.dp(a, 12);
+        progressPosition.topMargin = PUi.dp(a, 12);
+        addView(col, progressPosition);""")
 replace_once(prepare_cover,
     """        bar.setMax(total);
         bar.setProgress(done);
