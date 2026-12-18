@@ -2146,3 +2146,8 @@ replace_once(library,
                 saveTPOYReady(a, r.id());""",
     """            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {
                 saveTPOYReady(a, r.id());""")
+
+# TPOY-FEx: remove the upstream Peanuts Native build tag from exported readiness reports.
+replace_once("android/app/src/main/java/dev/nxnative/android/ReadinessActivity.java",
+    'return "nxnative readiness report: " + Prefs.buildTag(c) + "\\nSigner: "',
+    'return "DRAGON BALL Sparking! ZERO readiness report\\nSigner: "')
