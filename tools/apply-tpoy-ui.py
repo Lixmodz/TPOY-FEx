@@ -544,6 +544,62 @@ replace_once(library,
     "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)",
     "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)\n                notifyTPOYReadyIfAvailable();\n                autoLaunchTPOYReady();")
 
+
+# TPOY-FEx: show installed mods in the Add mods sheet and allow deleting one selected mod.
+mod_import_ui = "android/app/src/main/java/dev/peanuts/mods/ModImportUi.java"
+replace_once(mod_import_ui,
+    """    public static void pick(Activity a, String titleId, Runnable onFolder, Runnable onZip) {
+        dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
+        android.app.AlertDialog[] d = new android.app.AlertDialog[1];
+        box.text("Pick the mod's folder (with romfs/exefs inside, or an Atmosphère-layout folder), or its zip. "
+                + "No mod is downloaded or checked against a catalog, only files already on this device are added.");
+        box.row(row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); }));
+        box.row(row(a, "🗜️", "Zip file", v -> { d[0].dismiss(); onZip.run(); }));
+        d[0] = sheet(a, "Install mod", box);
+        d[0].show();
+    }""",
+    """    public static void pick(Activity a, String titleId, java.io.File modsRoot, Runnable onFolder, Runnable onZip) {
+        dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
+        android.app.AlertDialog[] d = new android.app.AlertDialog[1];
+        box.row(row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); }));
+        box.row(row(a, "🗜️", "ZIP", v -> { d[0].dismiss(); onZip.run(); }));
+        java.util.List<ModStore.Mod> installed = ModStore.list(modsRoot, titleId);
+        if (!installed.isEmpty()) {
+            box.text("Mods agregados");
+            for (ModStore.Mod mod : installed) {
+                box.text("🧩  " + mod.name);
+                box.row(row(a, "🗑️", "Eliminar " + mod.name, v -> {
+                    d[0].dismiss();
+                    new dev.peanuts.ui.Sheet(a).setTitle("¿Eliminar este mod?")
+                            .setMessage("Se eliminará " + mod.name + " de este dispositivo.")
+                            .setPositiveButton("Eliminar", (confirm, which) -> {
+                                new Thread(() -> {
+                                    String error = null;
+                                    try { ModStore.remove(modsRoot, titleId, mod.dir.getName()); }
+                                    catch (java.io.IOException | RuntimeException e) { error = e.getMessage() == null ? e.toString() : e.getMessage(); }
+                                    final String result = error;
+                                    UI.post(() -> {
+                                        if (result != null) {
+                                            new dev.peanuts.ui.Sheet(a).setTitle("No se pudo eliminar")
+                                                    .setMessage(result).setPositiveButton("OK", null).show();
+                                        }
+                                        pick(a, titleId, modsRoot, onFolder, onZip);
+                                    });
+                                }, "tpoy-delete-mod").start();
+                            })
+                            .setNegativeButton("Cancelar", (confirm, which) -> pick(a, titleId, modsRoot, onFolder, onZip))
+                            .show();
+                }));
+            }
+        }
+        d[0] = sheet(a, "Agregar mods", box);
+        d[0].show();
+    }""")
+replace_once("android/app/src/main/java/dev/peanuts/settings/ModsSection.java",
+    "        ModImportUi.pick(a, titleId, () -> ModImportUi.pickFolder(a, LibrarySettings.REQ_MOD_FOLDER), () -> ModImportUi.pickZip(a, LibrarySettings.REQ_MOD_ZIP));",
+    "        ModImportUi.pick(a, titleId, ModRuntime.modsRoot(home), () -> ModImportUi.pickFolder(a, LibrarySettings.REQ_MOD_FOLDER), () -> ModImportUi.pickZip(a, LibrarySettings.REQ_MOD_ZIP));")
+
+
 print("Applied TPOY-FEx launcher, branding, and in-game panel patches.")
 
 
