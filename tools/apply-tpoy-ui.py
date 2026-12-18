@@ -153,8 +153,8 @@ insert_once(upscaler,
     /** TPOY-FEx: expose only Bilinear and SGSR, using the original live Peanuts Native controls. */
     static void showTPOYPicker(android.app.Activity a, String titleId) {
         int current = mode(a, titleId);
-        if (current != 1 && current != 4) {
-            mode(a, titleId, 1);   // unsupported previous mode: normalize to Bilinear
+        if (!ownMode(a, titleId) || (current != 1 && current != 4)) {
+            mode(a, titleId, 1);   // no saved choice or unsupported previous mode: default to Bilinear
             current = 1;
         }
         android.widget.LinearLayout box = new android.widget.LinearLayout(a);
