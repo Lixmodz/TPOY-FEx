@@ -453,7 +453,10 @@ replace_once(game, "        root.addView(handle, root.indexOfChild(panel), new F
 replace_once(game, "        InGamePanel.attach(this, root, panel);   // PEANUTS: the game menu at the left (dev.peanuts.ingame.GameMenu) and its swipe in from the left edge", "        // TPOY-FEx: left-edge game menu and swipe gesture removed.")
 replace_once(game, "        panelHint(root);", "        // TPOY-FEx: no hint for disabled in-game menus.")
 replace_once(side, "    void open() {", "    void open() {\n        // TPOY-FEx: disable the right-side in-game quick menu entirely.\n        if (Boolean.TRUE.equals(Boolean.TRUE)) return;")
-replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">Tpoy-Fex</string>')
+replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">DRAGON BALL Sparking! ZERO</string>')
+# Use the requested standalone Android package ID for this game build.
+gradle = "android/app/build.gradle"
+replace_once(gradle, 'applicationId nxApp ? "dev.nxnative.android.$nxAppId" : \'dev.nxnative.android\'   // PEANUTS: nxAppId', 'applicationId nxApp ? "dragon.ball.sparking.zero" : \'dev.nxnative.android\'   // TPOY-FEx: standalone game package ID')
 
 copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
 replace_once(copy,
