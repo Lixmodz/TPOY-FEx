@@ -1294,15 +1294,6 @@ replace_once(save_ui,
     }
 
     /** MainActivity.onActivityResult: the documents of Back up saves (export) and Import save… */""")
-replace_once(save_ui,
-    """        new dev.peanuts.ui.Sheet(a).setTitle("Import Save")
-                .setItems(new String[] {"Save Zip", "Folder"}, (d, w) -> {""",
-    """        AlertDialog importDialog = new dev.peanuts.ui.Sheet(a).setTitle("Import Save")
-                .setItems(new String[] {"Save Zip", "Folder"}, (d, w) -> {""")
-replace_once(save_ui,
-    '                .setNegativeButton("Cancel", null).show();\n    }\n\n    /** MainActivity.onActivityResult',
-    '                .setNegativeButton("Cancel", null).show();\n        styleTpoyImportDialog(importDialog);\n    }\n\n    /** MainActivity.onActivityResult' )
-
 # When the game exits for an import, resume the launcher and open its existing SaveUi picker.
 main_activity = "android/app/src/main/java/dev/nxnative/android/MainActivity.java"
 replace_once(main_activity,
