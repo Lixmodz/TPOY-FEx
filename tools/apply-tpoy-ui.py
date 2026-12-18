@@ -1435,3 +1435,38 @@ replace_once(game_activity,
                             boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
                             tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
                         }''')
+
+
+# TPOY-FEx: remove Peanuts drawable/mipmap artwork from the packaged app.
+# Replace static resource references first so the engine and retained utility pages compile
+# without the original artwork. Generic Android artwork is only a fallback for legacy pages.
+import re
+for source in (ROOT / "android" / "app" / "src").rglob("*"):
+    if source.is_file() and source.suffix.lower() in {".java", ".kt", ".xml"}:
+        try:
+            original = source.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        updated = re.sub(r"(?<![A-Za-z0-9_])R\\.drawable\\.[A-Za-z0-9_]+",
+                         "android.R.drawable.sym_def_app_icon", original)
+        updated = re.sub(r"(?<![A-Za-z0-9_])R\\.mipmap\\.[A-Za-z0-9_]+",
+                         "android.R.drawable.sym_def_app_icon", updated)
+        updated = re.sub(r"@drawable/[A-Za-z0-9_]+",
+                         "@android:drawable/sym_def_app_icon", updated)
+        updated = re.sub(r"@mipmap/[A-Za-z0-9_]+",
+                         "@android:drawable/sym_def_app_icon", updated)
+        if updated != original:
+            source.write_text(updated, encoding="utf-8")
+
+# The system fallback icon replaces the Peanuts adaptive launcher artwork.
+manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
+manifest_text = manifest.read_text(encoding="utf-8")
+manifest_text = re.sub(r'android:(?:roundIcon|icon)="[^"]+"',
+                       'android:icon="@android:drawable/sym_def_app_icon"', manifest_text)
+manifest.write_text(manifest_text, encoding="utf-8")
+
+# Remove every drawable and mipmap resource directory from the packaged Android source tree.
+for resource_dir in (ROOT / "android" / "app" / "src").rglob("*"):
+    if resource_dir.is_dir() and (resource_dir.name.startswith("drawable") or resource_dir.name.startswith("mipmap")):
+        import shutil
+        shutil.rmtree(resource_dir)
