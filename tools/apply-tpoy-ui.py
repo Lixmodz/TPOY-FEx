@@ -1238,12 +1238,12 @@ replace_once(save_ui,
     'new String[] {"A .zip (from Back up saves, or a zipped save folder)", "A save folder"}',
     'new String[] {"Save Zip", "Folder"}')
 replace_once(save_ui,
-    '    static void importPicked(MainActivity a, Game g, Uri doc, boolean tree) {
+    """    static void importPicked(MainActivity a, Game g, Uri doc, boolean tree) {
         if (!ready(a, g, "import")) return;
         stage(a, g, doc, tree);
     }
 
-    /** Import save…: a .zip or a folder, through the system picker */',
+    /** Import save…: a .zip or a folder, through the system picker */""",
     """    private static void tpoyImportTint(android.view.View v) {
         if (v instanceof android.widget.TextView) ((android.widget.TextView) v).setTextColor(0xFFFFD54F);
         if (v instanceof android.view.ViewGroup) {
