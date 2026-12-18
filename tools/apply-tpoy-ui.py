@@ -467,18 +467,12 @@ for mipmap_dir in (ROOT / "android/app/src/main/res").glob("mipmap*"):
     if mipmap_dir.is_dir() and mipmap_dir != mipmap_icon_dir:
         shutil.rmtree(mipmap_dir)
 
-# Preserve the dialog drawable referenced by values.xml before deleting res/drawable.
+# TPOY-FEx: preserve the complete engine drawable resource directory.
+# Peanuts Native references icons from res/drawable (ic_add, ic_play, ic_more, etc.).
+# Do not delete, move, or clean this directory; keep drawable-nodpi-v4 as-is too.
 drawable_dir = ROOT / "android/app/src/main/res/drawable"
-dialog_source = drawable_dir / "bn_dialog_bg.xml"
-dialog_target_dir = ROOT / "android/app/src/main/res/drawable-nodpi-v4"
-dialog_target_dir.mkdir(parents=True, exist_ok=True)
-if not dialog_source.is_file():
-    raise SystemExit("Required resource missing: res/drawable/bn_dialog_bg.xml")
-shutil.copy2(dialog_source, dialog_target_dir / "bn_dialog_bg.xml")
-
-# Remove only the unqualified drawable directory. Keep drawable-nodpi-v4 untouched.
-if drawable_dir.is_dir():
-    shutil.rmtree(drawable_dir)
+if not drawable_dir.is_dir():
+    raise SystemExit("Required engine resources missing: res/drawable")
 
 copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
 replace_once(copy,
