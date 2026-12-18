@@ -498,7 +498,24 @@ replace_once(prepare_dialog,
             AlertDialog[] d = new AlertDialog[1];
             box.under(Ui.button(a, "Use an existing pack…", Ui.Kind.SOFT, v -> { d[0].dismiss(); a.pickPackFor(r.dump, r.titleId); }));
             box.under(Ui.button(a, "Import pack…", Ui.Kind.SOFT, v -> { d[0].dismiss(); PackUi.importPick(a, a.cardFor(r.dump, r.titleId)); }));
-            d[0] = Ui.sheet(a, "Prepare " + prof.name + "?", box).setPositiveButton("Prepare", (x, w) -> go.run()).setNegativeButton("Cancel", null).show();""",
+            AlertDialog prepDialog = Ui.sheet(a, "Prepare " + prof.name + "?", box)
+                    .setPositiveButton("Preparar", (x, w) -> go.run())
+                    .setNegativeButton("Cancelar", null).create();
+            prepDialog.setOnShowListener(shown -> {
+                android.view.Window window = prepDialog.getWindow();
+                if (window != null) {
+                    window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+                    window.setLayout(Math.min((int)(a.getResources().getDisplayMetrics().density * 300),
+                            a.getResources().getDisplayMetrics().widthPixels - (int)(a.getResources().getDisplayMetrics().density * 48)),
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                    styleTPOYDialogView(window.getDecorView());
+                }
+                for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+                    android.widget.Button action = prepDialog.getButton(which);
+                    if (action != null) action.setTextColor(0xFFFFD54F);
+                }
+            });
+            prepDialog.show();""",
     """            // TPOY-FEx: minimal confirmation; keep only the two actions and the original build callback.
             new dev.peanuts.ui.Sheet(a).setPositiveButton("Preparar", (x, w) -> go.run())
                     .setNegativeButton("Cancelar", null).show();""")
@@ -526,6 +543,17 @@ replace_once(main,
         engineGameBox.setVisibility(View.GONE);
         content.addView(engineGameBox, new LinearLayout.LayoutParams(0, 0));
         refresh();""")
+insert_once(main,
+    "    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }",
+    """    private void styleTPOYDialogView(View view) {
+        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(0xFFFFD54F);
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleTPOYDialogView(group.getChildAt(i));
+        }
+    }
+
+""")
 insert_once(main,
     "    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }",
     """    private void homeAction(LinearLayout content, String label, Runnable action) {
@@ -1137,7 +1165,10 @@ insert_once(game_activity,
             tpoyMenu.setY(savedY >= 0 ? Math.min(savedY, Math.max(0, root.getHeight() - tpoyMenu.getHeight())) : 28 * tpoyDp);
         });
         tpoyMenu.setOnClickListener(v -> {
-            String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"), "Import Save"};
+            String[] choices = {"Modo de consola", "Pantalla", "Modificar controles",
+                    "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"),
+                    "Transparencia de controles",
+                    controls.getVisibility() == View.VISIBLE ? "Ocultar controles" : "Mostrar controles"};
             new AlertDialog.Builder(this).setTitle("TPOY-FEx")
                     .setItems(choices, (dialog, which) -> {
                         if (which == 0) {
@@ -1167,34 +1198,44 @@ insert_once(game_activity,
                             boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
                             tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
                         } else if (which == 4) {
-                            String[] saveChoices = {"Save Zip", "Folder"};
-                            android.widget.ArrayAdapter<String> saveAdapter = new android.widget.ArrayAdapter<String>(
-                                    this, android.R.layout.simple_list_item_1, saveChoices) {
-                                @Override public android.view.View getView(int position, android.view.View convertView, android.view.ViewGroup parent) {
-                                    android.widget.TextView label = (android.widget.TextView) super.getView(position, convertView, parent);
-                                    label.setTextColor(0xFFFFD54F);
-                                    label.setTextSize(17);
-                                    label.setPadding(28, 22, 28, 22);
-                                    return label;
+                            android.widget.SeekBar opacity = new android.widget.SeekBar(this);
+                            opacity.setMax(90);
+                            opacity.setProgress(Math.max(0, Math.min(90, Math.round(tpoyPrefs.getFloat("tpoy_controls_opacity", 0.70f) * 100f) - 10)));
+                            android.widget.TextView value = new android.widget.TextView(this);
+                            value.setTextColor(0xFFFFD54F);
+                            value.setTextSize(16);
+                            value.setGravity(Gravity.CENTER);
+                            value.setText((opacity.getProgress() + 10) + "%");
+                            android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+                            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+                            int pad = Math.round(18 * tpoyDp);
+                            box.setPadding(pad, pad, pad, pad);
+                            box.addView(value);
+                            box.addView(opacity);
+                            opacity.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                                @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                                    float amount = (progress + 10) / 100f;
+                                    value.setText((progress + 10) + "%");
+                                    controls.setTPOYOpacity(amount);
+                                    tpoyPrefs.edit().putFloat("tpoy_controls_opacity", amount).apply();
                                 }
-                            };
-                            android.app.AlertDialog saveDialog = new android.app.AlertDialog.Builder(this)
-                                    .setTitle("Import Save").setAdapter(saveAdapter, (sd, choice) -> {
-                                        android.content.Intent picker;
-                                        int request;
-                                        if (choice == 0) {
-                                            picker = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
-                                                    .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*");
-                                            request = 7418;
-                                        } else {
-                                            picker = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
-                                            request = 7419;
-                                        }
-                                        startActivityForResult(picker, request);
-                                    }).setNegativeButton("Cancelar", null).create();
-                            saveDialog.setOnShowListener(sd -> saveDialog.getWindow().setBackgroundDrawable(
-                                    new android.graphics.drawable.ColorDrawable(0xFF000000)));
-                            saveDialog.show();
+                                @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+                                @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+                            });
+                            AlertDialog opacityDialog = new AlertDialog.Builder(this).setTitle("Transparencia")
+                                    .setView(box).setNegativeButton("Cerrar", null).create();
+                            opacityDialog.setOnShowListener(d -> {
+                                android.view.Window window = opacityDialog.getWindow();
+                                if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+                                android.widget.Button close = opacityDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+                                if (close != null) close.setTextColor(0xFFFFD54F);
+                                styleTPOYDialogView(opacityDialog.getWindow().getDecorView());
+                            });
+                            opacityDialog.show();
+                        } else if (which == 5) {
+                            boolean show = controls.getVisibility() != View.VISIBLE;
+                            controls.setVisibility(show ? View.VISIBLE : View.GONE);
+                            tpoyPrefs.edit().putBoolean("tpoy_controls_visible", show).apply();
                         }
                     }).setNegativeButton("Cerrar", null).show();
         });
@@ -1583,7 +1624,26 @@ replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java"
 
     private void readPrefs() {""")
 
-# TPOY-FEx: keep the existing T menu and Import Save actions intact.\n
+# TPOY-FEx: apply saved controller visibility and opacity at game startup.
+replace_once(game_activity,
+    '        android.content.SharedPreferences tpoyPrefs = getSharedPreferences("launcher", MODE_PRIVATE);',
+    '''        android.content.SharedPreferences tpoyPrefs = getSharedPreferences("launcher", MODE_PRIVATE);
+        controls.setVisibility(tpoyPrefs.getBoolean("tpoy_controls_visible", true) ? View.VISIBLE : View.GONE);
+        controls.setTPOYOpacity(tpoyPrefs.getFloat("tpoy_controls_opacity", 0.70f));''')
+replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java",
+    "        SharedPreferences p = prefs();",
+    "        SharedPreferences p = prefs();\n        button = false;   // TPOY-FEx: show/hide is controlled from the T menu only.")
+replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java",
+    """        boolean on = active();
+        if (button) painter.toggle(c, tx, ty, tr, on);
+        if (!on) return;
+        drawControls(c);""",
+    """        boolean on = active();
+        if (!on) return;
+        drawControls(c);""")
+
+# TPOY-FEx: keep the T menu and its transparency/visibility controls; Import Save is removed.
+
 
 
 # TPOY-FEx: keep drawable/mipmap resources required by the engine and Android UI.
