@@ -1860,20 +1860,7 @@ insert_once(cheats_page,
     private static void modsOnlyPage(Activity a, LinearLayout content, Game g, boolean own) {
         content.setBackgroundColor(0xFF000000);
         dev.peanuts.settings.ModsSection.listChanged = CheatsPage::rebuild;
-        View section = dev.peanuts.settings.ModsSection.view(a, g.titleId, g.name, g.gameDir, g.packDir, true);
-        // Keep the real Peanuts Native import action, but show no section title, empty-state card,
-        // installed-mod rows, catalogue, or build controls in TPOY-FEx.
-        if (section instanceof ViewGroup) {
-            ViewGroup outer = (ViewGroup) section;
-            View body = outer.getChildCount() > 1 ? outer.getChildAt(1) : null;
-            if (body instanceof ViewGroup) {
-                ViewGroup rows = (ViewGroup) body;
-                View addRow = rows.getChildCount() == 0 ? null : rows.getChildAt(rows.getChildCount() - 1);
-                rows.removeAllViews();
-                if (addRow != null) rows.addView(addRow);
-            }
-            if (outer.getChildCount() > 0) outer.removeViewAt(0); // "MODS" section heading
-        }
+        View section = dev.peanuts.settings.ModsSection.viewForTPOYLauncher(a, g.titleId, g.name, g.gameDir, g.packDir);
         LinearLayout shell = new LinearLayout(a);
         shell.setOrientation(LinearLayout.VERTICAL);
         shell.setPadding(PUi.dp(a, 18), PUi.dp(a, 18), PUi.dp(a, 18), PUi.dp(a, 18));
@@ -1907,6 +1894,30 @@ replace_once(cheats_page,
         if (tpoyModsOnly) { modsOnlyPage(a, content, g, own); return; }""")
 # openTPOYModsFor() above already calls openModsOnly(); no second replacement needed.
 insert_once(mods_section,
+    "    private void render() {",
+    """    /** TPOY-FEx: compact page retaining installed mod rows and their delete controls. */
+    public static View viewForTPOYLauncher(Activity a, String titleId, String gameName, String gameDir, String packDir) {
+        ModsSection section = new ModsSection(a, new SectionUi(a), titleId, gameName, gameDir, packDir);
+        section.ownInstall = true;
+        section.tpoyLauncherOnly = true;
+        current = section;
+        section.checkKits();
+        section.render();
+        return section.body;
+    }
+
+""")
+insert_once(mods_section,
+    "    private boolean ownInstall = true;",
+    "    private boolean tpoyLauncherOnly = false;\n")
+replace_once(mods_section,
+    "        View get = dev.peanuts.ui.ModCatalogUi.row(a, (value, tap) -> icon(ui.setting(\"\", \"Get mods\", value, tap), \"download\"), titleId, gameName, game == null ? null : game.getPath(),\n                pack.getPath(), ModStore.gameDir(ModRuntime.modsRoot(home), titleId), importTitle == null && deleteTitle == null);",
+    "        if (!tpoyLauncherOnly) {\n            View get = dev.peanuts.ui.ModCatalogUi.row(a, (value, tap) -> icon(ui.setting(\"\", \"Get mods\", value, tap), \"download\"), titleId, gameName, game == null ? null : game.getPath(),\n                    pack.getPath(), ModStore.gameDir(ModRuntime.modsRoot(home), titleId), importTitle == null && deleteTitle == null);\n            if (get != null) body.addView(get, SectionUi.lp(0, 0));\n        }")
+replace_once(mods_section, "        if (mods.size() > 1) {", "        if (!tpoyLauncherOnly && mods.size() > 1) {")
+replace_once(mods_section, "        if (ModStore.needsBuild(mods)) buildRows(mods);", "        if (!tpoyLauncherOnly && ModStore.needsBuild(mods)) buildRows(mods);")
+replace_once(mods_section, 'ui.button("Install mod…", SectionUi.PRIMARY, v -> install())', 'ui.button(tpoyLauncherOnly ? "Agregar mods" : "Install mod…", SectionUi.PRIMARY, v -> install())')
+
+insert_once(mods_section,
     "    private void install() {",
     """    /** TPOY-FEx: Home's MODS button opens Peanuts Native's original ZIP / Folder picker directly. */
     public static void openImportPicker(Activity a, String titleId, String gameName, String gameDir, String packDir) {
@@ -1922,7 +1933,7 @@ replace_once(mods_section,
     'ui.button("Agregar mods", SectionUi.PRIMARY, v -> install())')
 replace_once(mod_import_ui,
     'box.text("Pick the mod\'s folder (with romfs/exefs inside, or an Atmosphère-layout folder), or its zip. "',
-    'box.text("Selecciona el ZIP o la carpeta del mod para el juego actual. "')
+    '')
 replace_once(mod_import_ui,
     'row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); })',
     'row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); })')
