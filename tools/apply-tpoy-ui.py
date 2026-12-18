@@ -1826,9 +1826,9 @@ insert_once(main,
     }
 
     private void openTPOYModsFor(Game game) {
-        // Open the dedicated Mods-only page directly; do not show Peanuts Native game settings first.
-        dev.peanuts.mods.CheatsPage.openModsOnly(this, game.titleId, game.name,
-                game.gameDir, game.packDir, this::gameSettingsAgain);
+        // Open Peanuts Native's real ZIP / Folder import dialog immediately for this game.
+        dev.peanuts.settings.ModsSection.openImportPicker(this, game.titleId, game.name,
+                game.gameDir, game.packDir);
     }
 
 """)
@@ -1901,6 +1901,17 @@ replace_once(cheats_page,
     """    private static void page(Activity a, LinearLayout content, Game g, boolean own) {
         if (tpoyModsOnly) { modsOnlyPage(a, content, g, own); return; }""")
 # openTPOYModsFor() above already calls openModsOnly(); no second replacement needed.
+insert_once(mods_section,
+    "    private void install() {",
+    """    /** TPOY-FEx: Home's MODS button opens Peanuts Native's original ZIP / Folder picker directly. */
+    public static void openImportPicker(Activity a, String titleId, String gameName, String gameDir, String packDir) {
+        ModsSection section = new ModsSection(a, new SectionUi(a), titleId, gameName, gameDir, packDir);
+        section.ownInstall = true;
+        current = section;
+        section.install();
+    }
+
+""")
 replace_once(mods_section,
     'ui.button("Install mod…", SectionUi.PRIMARY, v -> install())',
     'ui.button("Agregar mods", SectionUi.PRIMARY, v -> install())')
