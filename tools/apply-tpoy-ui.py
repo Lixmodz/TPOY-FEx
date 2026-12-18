@@ -7,10 +7,15 @@ REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "engine" / "peanuts-native"
 brand_asset = REPO / "assets" / "dragon_ball_sparking_zero.png"
 brand_target = ROOT / "android/app/src/main/res/drawable-nodpi/dragon_ball_sparking_zero.png"
+background_asset = REPO / "assets" / "tpoy_home_background.webp"
+background_target = ROOT / "android/app/src/main/res/drawable-nodpi/tpoy_home_background.webp"
 if not brand_asset.is_file():
     raise SystemExit(f"Missing launcher logo asset: {brand_asset}")
+if not background_asset.is_file():
+    raise SystemExit(f"Missing launcher background asset: {background_asset}")
 brand_target.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(brand_asset, brand_target)
+shutil.copy2(background_asset, background_target)
 
 def replace_once(path: str, old: str, new: str) -> None:
     p = ROOT / path
@@ -72,10 +77,12 @@ old_home = """    private void buildHome(LinearLayout content) {
     }"""
 new_home = """    private void buildHome(LinearLayout content) {
         overlayRow = null;
-        android.graphics.drawable.GradientDrawable space = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] {0xFF05091C, 0xFF101B3D, 0xFF030817});
-        content.setBackground(space);
+        android.graphics.Bitmap homeBitmap = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.tpoy_home_background);
+        android.graphics.drawable.BitmapDrawable homeImage = new android.graphics.drawable.BitmapDrawable(getResources(), homeBitmap);
+        homeImage.setGravity(android.view.Gravity.FILL);
+        android.graphics.drawable.ColorDrawable homeShade = new android.graphics.drawable.ColorDrawable(0x55000812);
+        content.setBackground(new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[] {homeImage, homeShade}));
         content.setPadding(dp(18), dp(26), dp(18), dp(24));
         android.widget.ImageView brand = new android.widget.ImageView(this);
         brand.setImageResource(R.drawable.dragon_ball_sparking_zero);
