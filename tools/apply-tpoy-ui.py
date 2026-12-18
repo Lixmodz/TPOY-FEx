@@ -84,8 +84,22 @@ old_home = """    private void buildHome(LinearLayout content) {
 new_home = """    private void buildHome(LinearLayout content) {
         overlayRow = null;
         android.graphics.Bitmap homeBitmap = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.tpoy_home_background);
-        android.graphics.drawable.BitmapDrawable homeImage = new android.graphics.drawable.BitmapDrawable(getResources(), homeBitmap);
-        homeImage.setGravity(android.view.Gravity.FILL);
+        android.graphics.drawable.BitmapDrawable homeImage = new android.graphics.drawable.BitmapDrawable(getResources(), homeBitmap) {
+            private final android.graphics.Rect src = new android.graphics.Rect();
+            private final android.graphics.RectF dst = new android.graphics.RectF();
+            @Override public void draw(android.graphics.Canvas canvas) {
+                android.graphics.Rect bounds = getBounds();
+                if (homeBitmap == null || bounds.isEmpty()) return;
+                float scale = Math.max(bounds.width() / (float) homeBitmap.getWidth(),
+                                       bounds.height() / (float) homeBitmap.getHeight());
+                float width = homeBitmap.getWidth() * scale;
+                float height = homeBitmap.getHeight() * scale;
+                float left = bounds.left + (bounds.width() - width) / 2f;
+                float top = bounds.top + (bounds.height() - height) / 2f;
+                dst.set(left, top, left + width, top + height);
+                canvas.drawBitmap(homeBitmap, null, dst, getPaint());
+            }
+        };
         android.graphics.drawable.ColorDrawable homeShade = new android.graphics.drawable.ColorDrawable(0x55000812);
         content.setBackground(new android.graphics.drawable.LayerDrawable(
                 new android.graphics.drawable.Drawable[] {homeImage, homeShade}));
