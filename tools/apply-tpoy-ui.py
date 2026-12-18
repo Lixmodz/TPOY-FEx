@@ -1300,11 +1300,8 @@ replace_once(controls_painter,
 replace_once(controls_painter,
     '        fill.setColor(argb(0.6f * clear(), 0xFFFFFF));',
     '        fill.setColor(argb(0.98f * clear(), 0x625BFF));')
-replace_once(controls_painter,
-    '                fill.setColor(argb(0.93f * clear(), 0xFFFFFF));',
-    '                fill.setColor(argb(0.98f * clear(), 0x625BFF));')
-replace_once(controls_painter,
-    '                fill.setColor(argb(0.93f * clear(), 0xFFFFFF));',
+replace_all_lines_containing(controls_painter,
+    'fill.setColor(argb(0.93f * clear(), 0xFFFFFF));',
     '                fill.setColor(argb(0.98f * clear(), 0x625BFF));')
 replace_once(controls_painter,
     '        if (held) { top = 0xFFFFFF; bottom = 0xCFCFD6; }',
