@@ -1238,7 +1238,47 @@ replace_once(save_ui,
     'new String[] {"A .zip (from Back up saves, or a zipped save folder)", "A save folder"}',
     'new String[] {"Save Zip", "Folder"}')
 replace_once(save_ui,
-    """    static void importPicked(MainActivity a, Game g, Uri doc, boolean tree) {
+    """    static void importPick(MainActivity a, Game g) {
+        if (!ready(a, g, "import")) return;
+        new dev.peanuts.ui.Sheet(a).setTitle("Import " + UserSaves.saveOf(a, g, "save") + " from")   // PEANUTS: whose
+                .setItems(new String[] {"A .zip (from Back up saves, or a zipped save folder)", "A save folder"}, (d, w) -> {
+                    pendingFor = g;
+                    if (w == 0) {
+                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                        a.startActivityForResult(i, PICK_IMPORT_ZIP);
+                    } else {
+                        dev.peanuts.ui.Toasts.makeText(a, "Pick the save folder (the one that holds the save's files)", Toast.LENGTH_LONG).show();
+                        a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_IMPORT_DIR);
+                    }
+                })
+                .setNegativeButton("Cancel", null).show();
+    }
+
+    /** MainActivity.onActivityResult: the documents of Back up saves (export) and Import save… */""",
+    """    private static void tpoyImportTint(android.view.View v) {
+        if (v instanceof android.widget.TextView) ((android.widget.TextView) v).setTextColor(0xFFFFD54F);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) tpoyImportTint(group.getChildAt(i));
+        }
+    }
+
+    private static void styleTpoyImportDialog(AlertDialog d) {
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+        android.view.View decor = d.getWindow() == null ? null : d.getWindow().getDecorView();
+        if (decor != null) tpoyImportTint(decor);
+        android.widget.ListView list = d.getListView();
+        if (list != null) {
+            list.setDivider(new android.graphics.drawable.ColorDrawable(0xFF665000));
+            list.setDividerHeight(1);
+            list.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
+                @Override public void onChildViewAdded(android.view.View parent, android.view.View child) { tpoyImportTint(child); }
+                @Override public void onChildViewRemoved(android.view.View parent, android.view.View child) {}
+            });
+        }
+    }
+
+    static void importPicked(MainActivity a, Game g, Uri doc, boolean tree) {
         if (!ready(a, g, "import")) return;
         stage(a, g, doc, tree);
     }
@@ -1259,31 +1299,7 @@ replace_once(save_ui,
         styleTpoyImportDialog(importDialog);
     }
 
-    /** MainActivity.onActivityResult: the documents of Back up saves (export) and Import save… */""",
-    """    private static void tpoyImportTint(android.view.View v) {
-        if (v instanceof android.widget.TextView) ((android.widget.TextView) v).setTextColor(0xFFFFD54F);
-        if (v instanceof android.view.ViewGroup) {
-            android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) tpoyImportTint(g.getChildAt(i));
-        }
-    }
-
-    private static void styleTpoyImportDialog(AlertDialog d) {
-        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
-        android.view.View decor = d.getWindow() == null ? null : d.getWindow().getDecorView();
-        if (decor != null) tpoyImportTint(decor);
-        android.widget.ListView list = d.getListView();
-        if (list != null) {
-            list.setDivider(new android.graphics.drawable.ColorDrawable(0xFF665000));
-            list.setDividerHeight(1);
-            list.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
-                @Override public void onChildViewAdded(android.view.View parent, android.view.View child) { tpoyImportTint(child); }
-                @Override public void onChildViewRemoved(android.view.View parent, android.view.View child) {}
-            });
-        }
-    }
-
-    /** Import save…: a .zip or a folder, through the system picker */""")
+    /** MainActivity.onActivityResult: the documents of Back up saves (export) and Import save… */""")
 replace_once(save_ui,
     """        new dev.peanuts.ui.Sheet(a).setTitle("Import Save")
                 .setItems(new String[] {"Save Zip", "Folder"}, (d, w) -> {""",
