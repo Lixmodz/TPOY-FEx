@@ -2,6 +2,9 @@ name: Peanuts Native Android APK (manual)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
