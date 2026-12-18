@@ -132,7 +132,7 @@ jobs:
           ./gradlew --no-daemon \
             -PnxApp=peanuts \
             -PnxAppId=tpoyfex2 \
-            -PnxLabel=DRAGON BALL Sparking! ZERO \
+            -PnxLabel="DRAGON BALL Sparking! ZERO" \
             -PnxGenericHost=true \
             -PnxGames=010035F022078000 \
             -PnxPackStage="$RUNNER_TEMP/peanuts-native-build/stage" \
