@@ -792,7 +792,8 @@ replace_once(prepare_cover,
         }
         bar = Strip.of(a, PUi.col(a, R.color.bn_card_stroke), false);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(PUi.dp(a, 340), -2);
-        bp.topMargin = PUi.dp(a, 16);        col.addView(bar, bp);
+        bp.topMargin = PUi.dp(a, 16);
+        col.addView(bar, bp);
         count = PUi.text(a, "Preparing shaders", 15, R.color.bn_text, 500);
         count.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
