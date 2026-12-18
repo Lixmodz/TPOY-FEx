@@ -902,9 +902,7 @@ replace_once(controls_painter,
     '    private float fillA(int rgb) { return Math.min(1, (rgb == Colors.NONE ? 0.8f : 1.25f) * opacity); }',
     '    private float fillA(int rgb) { return Math.min(0.78f, (rgb == Colors.NONE ? 0.72f : 1.10f) * opacity); }')
 # The following base() customization below handles the complete fill expression.
-replace_once(controls_painter,
-    '    private int inkFor(int rgb, boolean held) { return held || Colors.darkInk(rgb) ? argb(0.95f * clear(), DARK_INK) : argb(0.95f * clear(), 0xFFFFFF); }',
-    '    private int inkFor(int rgb, boolean held) { return argb(0.98f * clear(), 0xFFFFFF); }')
+# inkFor() is already forced to white in the earlier controls skin patch.
 
 # TPOY-FEx: replace the complete notification builder method; do not splice individual chained calls.
 pack_service = "android/app/src/ondevice/java/dev/nxnative/android/PackService.java"
