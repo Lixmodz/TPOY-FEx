@@ -783,7 +783,16 @@ replace_once(prepare_cover,
     """        setClickable(true);
         setBackgroundColor(android.graphics.Color.BLACK);
 
-        android.widget.VideoView video = new android.widget.VideoView(a);
+        // Measure the video surface to the full parent bounds. The stock VideoView
+        // may keep the source video's 16:9 dimensions on ultrawide phone screens,
+        // leaving an unused black strip at the side.
+        android.widget.VideoView video = new android.widget.VideoView(a) {
+            @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int width = android.view.View.MeasureSpec.getSize(widthMeasureSpec);
+                int height = android.view.View.MeasureSpec.getSize(heightMeasureSpec);
+                setMeasuredDimension(width, height);
+            }
+        };
         video.setVideoURI(android.net.Uri.parse("android.resource://" + a.getPackageName() + "/" + R.raw.tpoy_loading_background));
         video.setOnPreparedListener(mp -> {
             mp.setLooping(true);
