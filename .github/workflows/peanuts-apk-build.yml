@@ -131,6 +131,7 @@ jobs:
             -PnxAppId=tpoyfex \
             -PnxLabel=TPOY-FEx \
             -PnxGenericHost=true \
+            -PnxGames=010035F022078000 \
             -PnxPackStage="$RUNNER_TEMP/peanuts-native-build/stage" \
             assembleDebug
 
