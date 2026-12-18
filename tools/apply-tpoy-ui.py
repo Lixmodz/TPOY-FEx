@@ -1099,7 +1099,7 @@ insert_once(game_activity,
             tpoyMenu.setY(savedY >= 0 ? Math.min(savedY, Math.max(0, root.getHeight() - tpoyMenu.getHeight())) : 28 * tpoyDp);
         });
         tpoyMenu.setOnClickListener(v -> {
-            String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")};
+            String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"), "Import Save"};
             new AlertDialog.Builder(this).setTitle("TPOY-FEx")
                     .setItems(choices, (dialog, which) -> {
                         if (which == 0) {
@@ -1125,9 +1125,21 @@ insert_once(game_activity,
                                     }).setNegativeButton("Cancelar", null).show();
                         } else if (which == 2) {
                             controls.startEditLayout();
-                        } else {
+                        } else if (which == 3) {
                             boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
                             tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
+                        } else if (which == 4) {
+                            // Return to the launcher before importing: the game process must release its save lock.
+                            tpoyPrefs.edit()
+                                    .putString("tpoy_import_save_title", titleId())
+                                    .putString("tpoy_import_save_name", getIntent().getStringExtra("name"))
+                                    .putString("tpoy_import_save_game", getIntent().getStringExtra("game"))
+                                    .putString("tpoy_import_save_pack", getIntent().getStringExtra("pack"))
+                                    .putBoolean("tpoy_import_save_pending", true)
+                                    .commit();
+                            finish();
+                            new Handler(Looper.getMainLooper()).postDelayed(
+                                    () -> android.os.Process.killProcess(android.os.Process.myPid()), 350);
                         }
                     }).setNegativeButton("Cerrar", null).show();
         });
@@ -1161,6 +1173,33 @@ insert_once(game_activity,
         });
         // The original root.addView(panel, ...) anchor remains after this insertion.
         """)
+
+# TPOY-FEx: expose the existing safe save-import flow from the in-game T menu.
+save_ui = "android/app/src/main/java/dev/nxnative/android/SaveUi.java"
+replace_once(save_ui,
+    'new dev.peanuts.ui.Sheet(a).setTitle("Import " + UserSaves.saveOf(a, g, "save") + " from")',
+    'new dev.peanuts.ui.Sheet(a).setTitle("Import Save")')
+replace_once(save_ui,
+    'new String[] {"A .zip (from Back up saves, or a zipped save folder)", "A save folder"}',
+    'new String[] {"Save Zip", "Folder"}')
+
+# When the game exits for an import, resume the launcher and open its existing SaveUi picker.
+main_activity = "android/app/src/main/java/dev/nxnative/android/MainActivity.java"
+replace_once(main_activity,
+    "        resumed = true;\n        if (gameBox != null && Game.load(this).size() != games.size()) refresh();",
+    """        resumed = true;
+        android.content.SharedPreferences tpoyImport = getSharedPreferences("launcher", MODE_PRIVATE);
+        if (tpoyImport.getBoolean("tpoy_import_save_pending", false)) {
+            Game importGame = new Game(
+                    tpoyImport.getString("tpoy_import_save_title", ""),
+                    tpoyImport.getString("tpoy_import_save_name", "Game"),
+                    tpoyImport.getString("tpoy_import_save_game", ""),
+                    tpoyImport.getString("tpoy_import_save_pack", ""));
+            tpoyImport.edit().remove("tpoy_import_save_pending").commit();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                    () -> { if (!isFinishing()) SaveUi.importPick(this, importGame); }, 700);
+        }
+        if (gameBox != null && Game.load(this).size() != games.size()) refresh();""")
 
 # TPOY-FEx: simplify the All files access prompt to its two Spanish actions.
 replace_once(main,
