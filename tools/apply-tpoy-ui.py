@@ -465,6 +465,12 @@ replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">D
 for mipmap_dir in (ROOT / "android/app/src/main/res").glob("mipmap*"):
     if mipmap_dir.is_dir():
         shutil.rmtree(mipmap_dir)
+
+# TPOY-FEx: remove the unused default res/drawable directory (243 upstream XML assets).
+# Keep drawable-nodpi-v4 and other qualified resource directories untouched.
+unused_drawable_dir = ROOT / "android/app/src/main/res/drawable"
+if unused_drawable_dir.is_dir():
+    shutil.rmtree(unused_drawable_dir)
 manifest = "android/app/src/main/AndroidManifest.xml"
 replace_once(manifest, 'android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/dragon_ball_sparking_zero"')
 replace_once(manifest, 'android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@drawable/dragon_ball_sparking_zero"')
