@@ -688,7 +688,7 @@ bubble.write_text("""<?xml version="1.0" encoding="utf-8"?>
 </vector>
 """, encoding="utf-8")
 
-foreground = "android/app/src/main/res/drawable/ic_launcher_foreground.xml"
+foreground = "android/app/src/main/res/drawable-nodpi-v4/ic_launcher_foreground.xml"
 replace_once(foreground,
     '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@drawable/ic_banana_happy" />\n    <item android:drawable="@drawable/ic_launcher_badge" />\n</layer-list>',
     '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@drawable/tpoy_bubble" />\n</layer-list>')
