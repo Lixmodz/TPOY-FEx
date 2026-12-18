@@ -397,7 +397,7 @@ replace_once(driver_activity,
         }
 
         PUi.add(content, PUi.section(this, "From a file"), PUi.SECTION_GAP);
-        LinearLayout files = PUi.add(content, PUi.listCard(this), 8);        List<File> zips = new ArrayList<>();
+        LinearLayout files = PUi.add(content, PUi.listCard(this), 8);\n        List<File> zips = new ArrayList<>();
         try { zips = DriverPort.zips(this); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver zips: " + e); }
         for (File z : zips) {
             LinearLayout r = row(z.getName(), "In the app's driver folder.", null);
