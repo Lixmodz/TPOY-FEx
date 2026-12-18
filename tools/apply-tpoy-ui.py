@@ -6,7 +6,7 @@ import shutil
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "engine" / "peanuts-native"
 brand_asset = REPO / "assets" / "dragon_ball_sparking_zero.png"
-brand_target = ROOT / "android/app/src/main/res/drawable-nodpi/dragon_ball_sparking_zero.webp"
+brand_target = ROOT / "android/app/src/main/res/drawable-nodpi/dragon_ball_sparking_zero.png"
 if not brand_asset.is_file():
     raise SystemExit(f"Missing launcher logo asset: {brand_asset}")
 brand_target.parent.mkdir(parents=True, exist_ok=True)
