@@ -1709,3 +1709,47 @@ manifest_text = manifest.read_text(encoding="utf-8")
 manifest_text = re.sub(r'(android:(?:roundIcon|icon)=")[^"]+"',
                        r'\1@android:drawable/sym_def_app_icon"', manifest_text)
 manifest.write_text(manifest_text, encoding="utf-8")
+
+
+# TPOY-FEx: selecting the extracted firmware folder also discovers prod.keys inside it.
+# The key file is copied through the existing validator; its contents are never logged.
+replace_once(main,
+    '        homeAction(content, "🔑   ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));\\n',
+    '')
+replace_once(lib_settings,
+    '        card.addView(keysRow.view);\\n',
+    '')
+replace_once(lib_settings,
+    '        if (request == REQ_KEYS) { copyKeys(a, u); return true; }',
+    '        if (request == REQ_KEYS) { copyKeys(a, u); return true; }')
+replace_once(lib_settings,
+    '            case REQ_FIRMWARE:\\n                PeanutsPrefs.firmwareDir(a, p);',
+    '''            case REQ_FIRMWARE:
+                File discoveredKeys = findProdKeys(new File(p));
+                if (discoveredKeys != null) copyKeys(a, Uri.fromFile(discoveredKeys));
+                else Toasts.makeText(a, "No se encontró prod.keys dentro de la carpeta del firmware.", Toast.LENGTH_LONG).show();
+                PeanutsPrefs.firmwareDir(a, p);''')
+insert_once(lib_settings,
+    '    public static boolean result(Activity a, int request, int result, Intent data) {',
+    '''    private static File findProdKeys(File root) {
+        if (root == null || !root.isDirectory()) return null;
+        File direct = new File(root, "prod.keys");
+        if (direct.isFile()) return direct;
+        File[] children = root.listFiles();
+        if (children == null) return null;
+        for (File child : children) {
+            if (child.isFile() && "prod.keys".equalsIgnoreCase(child.getName())) return child;
+        }
+        for (File child : children) {
+            if (child.isDirectory()) {
+                File found = findProdKeys(child);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+''')
+replace_once(lib_settings,
+    'try (InputStream in = a.getContentResolver().openInputStream(u); OutputStream o = new FileOutputStream(tmp)) {',
+    'try (InputStream in = ("file".equalsIgnoreCase(u.getScheme()) ? new java.io.FileInputStream(new File(u.getPath())) : a.getContentResolver().openInputStream(u)); OutputStream o = new FileOutputStream(tmp)) {')
