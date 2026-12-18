@@ -788,6 +788,11 @@ replace_once(prepare_cover,
         video.setOnPreparedListener(mp -> {
             mp.setLooping(true);
             mp.setVolume(0f, 0f);
+            // Fill the entire screen while preserving the video's aspect ratio.
+            // Cropping the excess edges prevents black bars on wider device screens.
+            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                mp.setVideoScalingMode(android.media.MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
+            }
             video.start();
         });
         video.setOnErrorListener((mp, what, extra) -> {
