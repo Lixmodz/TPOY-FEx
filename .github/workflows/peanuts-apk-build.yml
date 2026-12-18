@@ -128,7 +128,7 @@ jobs:
         run: |
           ./gradlew --no-daemon \
             -PnxApp=peanuts \
-            -PnxAppId=tpoyfex \
+            -PnxAppId=tpoyfex2 \
             -PnxLabel=TPOY-FEx \
             -PnxGenericHost=true \
             -PnxGames=010035F022078000 \
