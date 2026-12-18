@@ -128,7 +128,7 @@ jobs:
         run: |
           ./gradlew --no-daemon \
             -PnxApp=peanuts \
-            -PnxAppId=tpoyfex2 \\
+            -PnxAppId=tpoyfex2 \
             -PnxApplicationId=dragon.ball.sparking.zero \
             -PnxLabel=DRAGON BALL Sparking! ZERO \
             -PnxGenericHost=true \
