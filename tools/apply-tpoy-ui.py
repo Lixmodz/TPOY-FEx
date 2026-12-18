@@ -102,6 +102,63 @@ new_home = """    private void buildHome(LinearLayout content) {
         refresh();
     }"""
 replace_once(main, old_home, new_home)
+
+# TPOY-FEx: user-selectable home photo. Uses Android's document picker and a persisted read grant.
+replace_once(main,
+    "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;",
+    "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6, PICK_TPOY_PHOTO = 71;")
+replace_once(main,
+    "    private LinearLayout gameBox;   // the game cards (refresh)",
+    "    private LinearLayout gameBox;   // the game cards (refresh)\\n    private ImageView tpoyPhoto;")
+replace_once(main,
+    "        Ui.add(content, brand, 8);",
+    """        Ui.add(content, brand, 8);
+        tpoyPhoto = new ImageView(this);
+        tpoyPhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        tpoyPhoto.setAdjustViewBounds(true);
+        tpoyPhoto.setVisibility(View.GONE);
+        LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(170));
+        photoLp.topMargin = dp(12);
+        content.addView(tpoyPhoto, photoLp);
+        restoreTPOYPhoto();
+        homeAction(content, "Elegir foto", this::chooseTPOYPhoto);""")
+insert_once(main, "    private void fixGap(LinearLayout col, int gapDp) {",
+    """    private void chooseTPOYPhoto() {
+        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        pick.addCategory(Intent.CATEGORY_OPENABLE);
+        pick.setType("image/*");
+        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(pick, PICK_TPOY_PHOTO);
+    }
+
+    private void restoreTPOYPhoto() {
+        if (tpoyPhoto == null) return;
+        String saved = getSharedPreferences("tpoy_fex_launcher", MODE_PRIVATE).getString("home_photo_uri", null);
+        if (saved == null) { tpoyPhoto.setVisibility(View.GONE); return; }
+        try {
+            tpoyPhoto.setImageURI(Uri.parse(saved));
+            tpoyPhoto.setVisibility(View.VISIBLE);
+        } catch (RuntimeException e) {
+            tpoyPhoto.setVisibility(View.GONE);
+            android.util.Log.w("TPOY-FEx", "Could not restore selected home photo", e);
+        }
+    }
+
+""")
+replace_once(main,
+    "        if (dev.peanuts.ui.LibrarySettings.result(this, request, result, data)) return;",
+    """        if (request == PICK_TPOY_PHOTO) {
+            if (result == RESULT_OK && data != null && data.getData() != null) {
+                Uri photo = data.getData();
+                try { getContentResolver().takePersistableUriPermission(photo, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+                catch (SecurityException ignored) {}
+                getSharedPreferences("tpoy_fex_launcher", MODE_PRIVATE).edit().putString("home_photo_uri", photo.toString()).apply();
+                if (tpoyPhoto != null) { tpoyPhoto.setImageURI(photo); tpoyPhoto.setVisibility(View.VISIBLE); }
+            }
+            return;
+        }
+        if (dev.peanuts.ui.LibrarySettings.result(this, request, result, data)) return;""")
+
 replace_once(lib_settings,
     """        Sheet.Body box = new Sheet.Body(a);
         AlertDialog[] d = new AlertDialog[1];
@@ -1383,6 +1440,15 @@ replace_once(lib_settings,
     'if (b != null) b.setTextColor(0xFFFFD54F);')
 
 game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java",
+    "    private void readPrefs() {",
+    """    void setTPOYOpacity(float value) {
+        opacity = Math.max(0f, Math.min(1f, value));
+        invalidate();
+    }
+
+    private void readPrefs() {""")
+
 replace_once(game_activity,
     'String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")};',
     'String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Transparencia de controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")};')
@@ -1400,14 +1466,14 @@ replace_once(game_activity,
                             int current = Math.round(touchPrefs.getFloat("opacity", 0.82f) * 100f);
                             android.widget.SeekBar seek = new android.widget.SeekBar(this);
                             seek.setMax(100);
-                            seek.setProgress(Math.max(0, Math.min(100, current)));
+                            seek.setProgress(100 - Math.max(0, Math.min(100, current)));
                             android.widget.TextView value = new android.widget.TextView(this);
-                            value.setText("Visibilidad: " + seek.getProgress() + "%");
+                            value.setText("Transparencia: " + (100 - seek.getProgress()) + "%");
                             value.setTextColor(Color.YELLOW);
                             value.setPadding(24, 8, 24, 4);
                             seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
                                 public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
-                                    value.setText("Visibilidad: " + progress + "%");
+                                    value.setText("Transparencia: " + (100 - progress) + "%");
                                 }
                                 public void onStartTrackingTouch(android.widget.SeekBar bar) {}
                                 public void onStopTrackingTouch(android.widget.SeekBar bar) {}
@@ -1420,10 +1486,11 @@ replace_once(game_activity,
                             AlertDialog opacityDialog = new AlertDialog.Builder(this).setTitle("Transparencia de controles")
                                     .setView(box).setNegativeButton("Cancelar", null)
                                     .setPositiveButton("Aplicar", (d, w) -> {
-                                        float alpha = seek.getProgress() / 100f;
+                                        float alpha = 1f - seek.getProgress() / 100f;
                                         android.content.SharedPreferences.Editor edit = touchPrefs.edit().putFloat("opacity", alpha);
                                         if (titleId() != null) edit.putFloat(dev.peanuts.touch.ControllerSettings.gameKey("opacity", titleId()), alpha);
                                         edit.apply();
+                                        controls.setTPOYOpacity(alpha);
                                     }).create();
                             opacityDialog.setOnShowListener(d -> {
                                 opacityDialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.BLACK));
@@ -1437,36 +1504,5 @@ replace_once(game_activity,
                         }''')
 
 
-# TPOY-FEx: remove Peanuts drawable/mipmap artwork from the packaged app.
-# Replace static resource references first so the engine and retained utility pages compile
-# without the original artwork. Generic Android artwork is only a fallback for legacy pages.
-import re
-for source in (ROOT / "android" / "app" / "src").rglob("*"):
-    if source.is_file() and source.suffix.lower() in {".java", ".kt", ".xml"}:
-        try:
-            original = source.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            continue
-        updated = re.sub(r"(?<![A-Za-z0-9_])R\.drawable\.[A-Za-z0-9_]+",
-                         "android.R.drawable.sym_def_app_icon", original)
-        updated = re.sub(r"(?<![A-Za-z0-9_])R\.mipmap\.[A-Za-z0-9_]+",
-                         "android.R.drawable.sym_def_app_icon", updated)
-        updated = re.sub(r"@drawable/[A-Za-z0-9_]+",
-                         "@android:drawable/sym_def_app_icon", updated)
-        updated = re.sub(r"@mipmap/[A-Za-z0-9_]+",
-                         "@android:drawable/sym_def_app_icon", updated)
-        if updated != original:
-            source.write_text(updated, encoding="utf-8")
-
-# The system fallback icon replaces the Peanuts adaptive launcher artwork.
-manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
-manifest_text = manifest.read_text(encoding="utf-8")
-manifest_text = re.sub(r'android:(?:roundIcon|icon)="[^"]+"',
-                       'android:icon="@android:drawable/sym_def_app_icon"', manifest_text)
-manifest.write_text(manifest_text, encoding="utf-8")
-
-# Remove every drawable and mipmap resource directory from the packaged Android source tree.
-for resource_dir in (ROOT / "android" / "app" / "src").rglob("*"):
-    if resource_dir.is_dir() and (resource_dir.name.startswith("drawable") or resource_dir.name.startswith("mipmap")):
-        import shutil
-        shutil.rmtree(resource_dir)
+# TPOY-FEx: keep drawable/mipmap resources required by the engine and Android UI.
+# The Peanuts Native artwork is omitted from the custom home layout; never delete shared resources.
