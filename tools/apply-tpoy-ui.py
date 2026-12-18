@@ -1232,10 +1232,10 @@ insert_once(game_activity,
                             });
                             AlertDialog opacityDialog = new AlertDialog.Builder(this).setTitle("Transparencia")
                                     .setView(box)
-                                    .setNegativeButton("Cancelar", (dialog, which) -> {
+                                    .setNegativeButton("Cancelar", (cancelDialog, buttonId) -> {
                                         controls.setTPOYOpacity(originalOpacity);
                                     })
-                                    .setPositiveButton("Aplicar", (dialog, which) -> {
+                                    .setPositiveButton("Aplicar", (applyDialog, buttonId) -> {
                                         float amount = (opacity.getProgress() + 10) / 100f;
                                         tpoyPrefs.edit().putFloat("tpoy_controls_opacity", amount).apply();
                                         controls.setTPOYOpacity(amount);
