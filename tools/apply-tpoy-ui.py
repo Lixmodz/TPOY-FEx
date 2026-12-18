@@ -1177,7 +1177,7 @@ insert_once(game_activity,
                                             request = 7419;
                                         }
                                         startActivityForResult(picker, request);
-                                    }).setNegativeButton("Cerrar", null).create();
+                                    }).setNegativeButton("Cancelar", null).create();
                             saveDialog.setOnShowListener(sd -> saveDialog.getWindow().setBackgroundDrawable(
                                     new android.graphics.drawable.ColorDrawable(0xFF000000)));
                             saveDialog.show();
