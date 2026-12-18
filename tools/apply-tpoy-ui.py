@@ -2151,3 +2151,43 @@ replace_once(library,
 replace_once("android/app/src/main/java/dev/nxnative/android/ReadinessActivity.java",
     'return "nxnative readiness report: " + Prefs.buildTag(c) + "\\nSigner: "',
     'return "DRAGON BALL Sparking! ZERO readiness report\\nSigner: "')
+
+# TPOY-FEx: the invalid-keys notice is intentionally a compact Continue-only dialog.
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    'new Sheet(a).setTitle("Library").setMessage(msg).setPositiveButton("OK", null).show();',
+    'new Sheet(a).setPositiveButton("Continuar", null).show();')
+
+# TPOY-FEx: app dialogs use the black/yellow launcher palette.
+replace_once("android/app/src/main/java/dev/peanuts/ui/Sheet.java",
+    """        d.show();
+        Window w = d.getWindow();
+        if (w != null) dev.nxnative.android.PadFocus.watch(w);""",
+    """        d.show();
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+            tintTPOYDialog(d.getWindow().getDecorView());
+            dev.nxnative.android.PadFocus.watch(w);
+        }""")
+insert_once("android/app/src/main/java/dev/peanuts/ui/Sheet.java",
+    "    /** A dialog's title changes while it shows (a slider's value in it, a download that starts) */",
+    """    /** TPOY-FEx: black dialog surface and yellow text, including buttons and custom titles. */
+    private static void tintTPOYDialog(View v) {
+        if (v instanceof TextView) ((TextView) v).setTextColor(0xFFFFD54F);
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) tintTPOYDialog(group.getChildAt(i));
+        }
+    }
+
+    /** A dialog's title changes while it shows (a slider's value in it, a download that starts) */""")
+
+# TPOY-FEx: replace upstream build tag in every app log / build header.
+replace_once("android/app/src/main/java/dev/nxnative/android/Prefs.java",
+    "static String buildTag(Context ctx) { return Signer.tag(buildTag(), false, signers(ctx)); }",
+    'static String buildTag(Context ctx) { return "DRAGON BALL Sparking! ZERO"; }')
+
+# TPOY-FEx: remove the upstream product/version label from the game runtime log.
+replace_once("android/app/src/main/java/dev/nxnative/android/GameActivity.java",
+    'Native.note("nxnative " + BuildConfig.VERSION_NAME + " (" + BuildConfig.NX_COMMIT + "), host "',
+    'Native.note("DRAGON BALL Sparking! ZERO (" + BuildConfig.NX_COMMIT + "), host "')
