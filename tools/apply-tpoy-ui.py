@@ -1822,3 +1822,116 @@ insert_once(main,
     }
 
 """)
+
+
+# TPOY-FEx: dedicated Mods-only screen, black/yellow theme, original Peanuts Native ZIP/Folder importer.
+
+cheats_page = "android/app/src/main/java/dev/peanuts/mods/CheatsPage.java"
+mod_import_ui = "android/app/src/main/java/dev/peanuts/mods/ModImportUi.java"
+mods_section = "android/app/src/main/java/dev/peanuts/settings/ModsSection.java"
+
+insert_once(cheats_page,
+    "    private static Game openFor;",
+    """    private static boolean tpoyModsOnly;
+""")
+insert_once(cheats_page,
+    "    static void open(Activity a, Game g, String which, Runnable again) {",
+    """    /** TPOY-FEx: open only this game's Mods section, without the Cheats tab. */
+    public static void openModsOnly(Activity a, String titleId, String name, String gameDir, String packDir, Runnable again) {
+        tpoyModsOnly = true;
+        open(a, new Game(titleId, name, gameDir, packDir), MODS, again);
+    }
+
+    private static void modsOnlyPage(Activity a, LinearLayout content, Game g, boolean own) {
+        LinearLayout top = new LinearLayout(a);
+        top.setOrientation(LinearLayout.VERTICAL);
+        top.setPadding(PUi.dp(a, 12), PUi.dp(a, 8), PUi.dp(a, 12), PUi.dp(a, 12));
+        top.setBackgroundColor(0xFF000000);
+        LinearLayout head = PUi.row(a);
+        head.setMinimumHeight(PUi.dp(a, 56));
+        head.addView(PUi.back(a, v -> close()));
+        TextView title = PUi.text(a, "Mods", 23, R.color.bn_text, 800);
+        title.setTextColor(0xFFFFD54F);
+        head.addView(title, PUi.weight());
+        top.addView(head);
+        content.addView(top);
+        dev.peanuts.settings.ModsSection.listChanged = CheatsPage::rebuild;
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(PUi.dp(a, 12), PUi.dp(a, 8), PUi.dp(a, 12), PUi.dp(a, 8));
+        card.setBackgroundColor(0xFF000000);
+        content.addView(card);
+        card.addView(dev.peanuts.settings.ModsSection.view(a, g.titleId, g.name, g.gameDir, g.packDir, true));
+        styleTPOYMods(content);
+        if (own) stick(content, top);
+    }
+
+    private static void styleTPOYMods(View view) {
+        if (view instanceof TextView) ((TextView) view).setTextColor(0xFFFFD54F);
+        if (view instanceof android.widget.Button) {
+            android.widget.Button b = (android.widget.Button) view;
+            b.setTextColor(0xFFFFD54F);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(0xFF080808);
+            bg.setCornerRadius(PUi.dp(view.getContext(), 12));
+            bg.setStroke(PUi.dp(view.getContext(), 1), 0xFFFFD54F);
+            b.setBackground(bg);
+        } else if (view instanceof LinearLayout || view instanceof FrameLayout) {
+            view.setBackgroundColor(0xFF000000);
+        }
+        if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+            styleTPOYMods(((ViewGroup) view).getChildAt(i));
+    }
+
+""")
+replace_once(cheats_page,
+    "    private static void page(Activity a, LinearLayout content, Game g, boolean own) {",
+    """    private static void page(Activity a, LinearLayout content, Game g, boolean own) {
+        if (tpoyModsOnly) { modsOnlyPage(a, content, g, own); return; }""")
+replace_once(main,
+    """        gameSettings(game);
+        View entry = dev.peanuts.mods.CheatsPage.entry(this, game.titleId, game.name,
+                game.gameDir, game.packDir, this::gameSettingsAgain);
+        if (entry instanceof ViewGroup && ((ViewGroup) entry).getChildCount() > 1) {
+            ((ViewGroup) entry).getChildAt(1).performClick();
+        }""",
+    """        gameSettings(game);
+        dev.peanuts.mods.CheatsPage.openModsOnly(this, game.titleId, game.name,
+                game.gameDir, game.packDir, this::gameSettingsAgain);""")
+replace_once(mods_section,
+    'ui.button("Install mod…", SectionUi.PRIMARY, v -> install())',
+    'ui.button("Agregar mods", SectionUi.PRIMARY, v -> install())')
+replace_once(mod_import_ui,
+    'box.text("Pick the mod\'s folder (with romfs/exefs inside, or an Atmosphère-layout folder), or its zip. "',
+    'box.text("Selecciona el ZIP o la carpeta del mod para el juego actual. "')
+replace_once(mod_import_ui,
+    'row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); })',
+    'row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); })')
+replace_once(mod_import_ui,
+    'row(a, "🗜️", "Zip file", v -> { d[0].dismiss(); onZip.run(); })',
+    'row(a, "🗜️", "ZIP", v -> { d[0].dismiss(); onZip.run(); })')
+replace_once(mod_import_ui,
+    'd[0] = sheet(a, "Install mod", box);\n        d[0].show();',
+    """d[0] = sheet(a, "Agregar mods", box);
+        d[0].setOnShowListener(shown -> {
+            android.view.Window w = d[0].getWindow();
+            if (w != null) w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+            styleTPOYModDialog(d[0].getWindow() == null ? box : d[0].getWindow().getDecorView());
+            for (int which : new int[] {android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEGATIVE}) {
+                android.widget.Button b = d[0].getButton(which);
+                if (b != null) b.setTextColor(0xFFFFD54F);
+            }
+        });
+        d[0].show();""")
+insert_once(mod_import_ui,
+    "    public static void pickFolder(Activity a, int request) {",
+    """    private static void styleTPOYModDialog(android.view.View v) {
+        if (v instanceof android.widget.TextView) ((android.widget.TextView) v).setTextColor(0xFFFFD54F);
+        if (v instanceof android.view.ViewGroup) {
+            v.setBackgroundColor(0xFF000000);
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) styleTPOYModDialog(g.getChildAt(i));
+        }
+    }
+
+""")
