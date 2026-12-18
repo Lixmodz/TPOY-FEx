@@ -1182,6 +1182,40 @@ replace_once(save_ui,
 replace_once(save_ui,
     'new String[] {"A .zip (from Back up saves, or a zipped save folder)", "A save folder"}',
     'new String[] {"Save Zip", "Folder"}')
+replace_once(save_ui,
+    '    /** Import save…: a .zip or a folder, through the system picker */',
+    """    private static void tpoyImportTint(android.view.View v) {
+        if (v instanceof android.widget.TextView) ((android.widget.TextView) v).setTextColor(0xFFFFD54F);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) tpoyImportTint(g.getChildAt(i));
+        }
+    }
+
+    private static void styleTpoyImportDialog(AlertDialog d) {
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+        android.view.View decor = d.getWindow() == null ? null : d.getWindow().getDecorView();
+        if (decor != null) tpoyImportTint(decor);
+        android.widget.ListView list = d.getListView();
+        if (list != null) {
+            list.setDivider(new android.graphics.drawable.ColorDrawable(0xFF665000));
+            list.setDividerHeight(1);
+            list.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
+                @Override public void onChildViewAdded(android.view.View parent, android.view.View child) { tpoyImportTint(child); }
+                @Override public void onChildViewRemoved(android.view.View parent, android.view.View child) {}
+            });
+        }
+    }
+
+    /** Import save…: a .zip or a folder, through the system picker */""")
+replace_once(save_ui,
+    """        new dev.peanuts.ui.Sheet(a).setTitle("Import Save")
+                .setItems(new String[] {"Save Zip", "Folder"}, (d, w) -> {""",
+    """        AlertDialog importDialog = new dev.peanuts.ui.Sheet(a).setTitle("Import Save")
+                .setItems(new String[] {"Save Zip", "Folder"}, (d, w) -> {""")
+replace_once(save_ui,
+    '                .setNegativeButton("Cancel", null).show();\n    }\n\n    /** MainActivity.onActivityResult',
+    '                .setNegativeButton("Cancel", null).show();\n        styleTpoyImportDialog(importDialog);\n    }\n\n    /** MainActivity.onActivityResult' )
 
 # When the game exits for an import, resume the launcher and open its existing SaveUi picker.
 main_activity = "android/app/src/main/java/dev/nxnative/android/MainActivity.java"
