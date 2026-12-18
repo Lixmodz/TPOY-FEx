@@ -1583,60 +1583,7 @@ replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java"
 
     private void readPrefs() {""")
 
-replace_once(game_activity,
-    'String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"), "Import Save"};',
-    'String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Transparencia de controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")};')
-replace_once(game_activity,
-    '''                        } else if (which == 2) {
-                            controls.startEditLayout();
-                        } else {
-                            boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
-                            tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
-                        }''',
-    '''                        } else if (which == 2) {
-                            controls.startEditLayout();
-                        } else if (which == 3) {
-                            android.content.SharedPreferences touchPrefs = getSharedPreferences("touch_controls", MODE_PRIVATE);
-                            String opacityKey = titleId() == null ? "opacity" : dev.peanuts.touch.ControllerSettings.gameKey("opacity", titleId());
-                            int current = Math.round(touchPrefs.getFloat(opacityKey, touchPrefs.getFloat("opacity", 0.82f)) * 100f);
-                            android.widget.SeekBar seek = new android.widget.SeekBar(this);
-                            seek.setMax(100);
-                            seek.setProgress(100 - Math.max(0, Math.min(100, current)));
-                            android.widget.TextView value = new android.widget.TextView(this);
-                            value.setText("Transparencia: " + seek.getProgress() + "%");
-                            value.setTextColor(Color.YELLOW);
-                            value.setPadding(24, 8, 24, 4);
-                            seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-                                public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
-                                    value.setText("Transparencia: " + progress + "%");
-                                }
-                                public void onStartTrackingTouch(android.widget.SeekBar bar) {}
-                                public void onStopTrackingTouch(android.widget.SeekBar bar) {}
-                            });
-                            android.widget.LinearLayout box = new android.widget.LinearLayout(this);
-                            box.setOrientation(android.widget.LinearLayout.VERTICAL);
-                            box.setPadding(24, 8, 24, 8);
-                            box.addView(value);
-                            box.addView(seek);
-                            AlertDialog opacityDialog = new AlertDialog.Builder(this).setTitle("Transparencia de controles")
-                                    .setView(box).setNegativeButton("Cancelar", null)
-                                    .setPositiveButton("Aplicar", (d, w) -> {
-                                        float alpha = 1f - seek.getProgress() / 100f;
-                                        android.content.SharedPreferences.Editor edit = touchPrefs.edit().putFloat("opacity", alpha);
-                                        if (titleId() != null) edit.putFloat(dev.peanuts.touch.ControllerSettings.gameKey("opacity", titleId()), alpha);
-                                        edit.apply();
-                                        controls.setTPOYOpacity(alpha);
-                                    }).create();
-                            opacityDialog.setOnShowListener(d -> {
-                                opacityDialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.BLACK));
-                                opacityDialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(0xFFFFD54F);
-                                opacityDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(0xFFFFD54F);
-                            });
-                            opacityDialog.show();
-                        } else {
-                            boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
-                            tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
-                        }''')
+# TPOY-FEx: keep the existing T menu and Import Save actions intact.\n
 
 
 # TPOY-FEx: keep drawable/mipmap resources required by the engine and Android UI.
