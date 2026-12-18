@@ -119,7 +119,7 @@ new_home = """    private void buildHome(LinearLayout content) {
         homeAction(content, "⚙️   Driver", () -> dev.peanuts.ui.DriverActivity.open(this));
         homeAction(content, "📁   Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
         homeAction(content, "🎮   Game", this::addGame);
-        homeAction(content, "🖼️   Upscaler", this::openTPOYUpscaler);
+
 
         tpoyPlayButton = new Button(this);
         tpoyPlayButton.setText("JUGAR");
@@ -1865,11 +1865,37 @@ replace_once(lib_settings,
 # Reuse Peanuts Native's per-game CheatsPage and ModImportUi (ZIP / Folder); no separate mod store or shared game directory.
 insert_once(main,
     "        bananaTaps(frame);",
-    """        if (onHome()) attachTPOYModsButton(frame);
+    """        if (onHome()) {
+            attachTPOYUpscalerButton(frame);
+            attachTPOYModsButton(frame);
+        }
 """)
 insert_once(main,
     "    private void fixGap(LinearLayout col, int gapDp) {",
-    """    private void attachTPOYModsButton(FrameLayout frame) {
+    """    private void attachTPOYUpscalerButton(FrameLayout frame) {
+        Button upscaler = new Button(this);
+        upscaler.setText("UPSCALER");
+        upscaler.setAllCaps(false);
+        upscaler.setTextSize(14);
+        upscaler.setTypeface(null, android.graphics.Typeface.BOLD);
+        upscaler.setTextColor(0xFFFFE7A0);
+        upscaler.setShadowLayer(dp(5), 0, 0, 0xFFFFB300);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xEE071D35);
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(2), 0xFF55DDF5);
+        upscaler.setBackground(bg);
+        upscaler.setElevation(dp(8));
+        upscaler.setOnClickListener(v -> openTPOYUpscaler());
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(150), dp(48),
+                Gravity.BOTTOM | Gravity.START);
+        // Positioned in the empty lower-left area shown in the launcher reference,
+        // immediately above the existing MODS shortcut.
+        lp.setMargins(dp(18), 0, 0, dp(88));
+        frame.addView(upscaler, lp);
+    }
+
+    private void attachTPOYModsButton(FrameLayout frame) {
         Button mods = new Button(this);
         mods.setText("MODS");
         mods.setAllCaps(false);
