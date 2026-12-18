@@ -1752,3 +1752,16 @@ insert_once(lib_settings,
 
 """)
 
+
+# A firmware scan produces a local file URI; copyKeys must open it as a FileInputStream.
+replace_once(lib_settings,
+    """        File tmp = new File(out.getPath() + "." + System.nanoTime() + ".tmp");   // one per pick: two picks at once never share it
+        ImporterPort imp = ImporterPort.get();
+        // the read too: a provider (a cloud one) can take seconds for the file, on the UI thread an ANR
+        new Thread(() -> {
+            try (InputStream in = a.getContentResolver().openInputStream(u); OutputStream o = new FileOutputStream(tmp)) {""",
+    """        File tmp = new File(out.getPath() + "." + System.nanoTime() + ".tmp");   // one per pick: two picks at once never share it
+        ImporterPort imp = ImporterPort.get();
+        // the read too: a provider (a cloud one) can take seconds for the file, on the UI thread an ANR
+        new Thread(() -> {
+            try (InputStream in = ("file".equalsIgnoreCase(u.getScheme()) ? new java.io.FileInputStream(new File(u.getPath())) : a.getContentResolver().openInputStream(u)); OutputStream o = new FileOutputStream(tmp)) {""")
