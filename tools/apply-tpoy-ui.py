@@ -382,38 +382,10 @@ driver_activity = "android/app/src/main/java/dev/peanuts/ui/DriverActivity.java"
 replace_once(driver_activity,
     """        PUi.add(content, PUi.body(this, "System is the phone's own driver. A custom one can make a game run faster or look right, and another game worse. "
                 + (gameTitleId != null ? "Your choice applies to this game on its next start." : "Your choice applies to games using the app default.")), 4);""",
-    "        // TPOY-FEx: explanatory paragraph removed.")
-
+    "        // TPOY-FEx: concise driver screen.")
 replace_once(driver_activity,
-    "        frame.addView(new BananaBackgroundView(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));",
-    "        frame.setBackgroundColor(Color.WHITE); // TPOY-FEx light driver window")
-replace_once(driver_activity,
-    "        if (source == null) main(); else sourcePage();",
-    """        if (source == null) main(); else sourcePage();
-        // TPOY-FEx: restyle this screen only; keep all upstream driver selection/install logic.
-        whitePage(content);""")
-insert_once(driver_activity,
-    "    // ---- The main page ----",
-    """    private void whitePage(View v) {
-        v.setBackgroundColor(Color.WHITE);
-        if (v instanceof TextView) {
-            TextView t = (TextView) v;
-            t.setTextColor(Color.BLACK);
-            if (t instanceof Button) {
-                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-                bg.setColor(Color.WHITE);
-                bg.setCornerRadius(PUi.dp(this, 12));
-                bg.setStroke(PUi.dp(this, 1), 0xFF222222);
-                t.setBackground(bg);
-            }
-        }
-        if (v instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) v;
-            for (int i = 0; i < group.getChildCount(); i++) whitePage(group.getChildAt(i));
-        }
-    }
-
-""")
+    '        PUi.add(content, PUi.section(this, "On this phone"), PUi.SECTION_GAP);',
+    '        // TPOY-FEx: remove decorative section heading.')
 replace_once(driver_activity,
     """        PUi.add(content, PUi.section(this, "Add a driver"), PUi.SECTION_GAP);
         String family = DriverMatch.family(gpu);
@@ -447,18 +419,36 @@ replace_once(driver_activity,
         LinearLayout pick = row("Pick a zip file", "A driver zip with its meta.json, from anywhere on the phone.", v -> pickZip());
         pick.addView(chevron());
         files.addView(pick);""",
-    """        // TPOY-FEx: import only the user's own driver; no online repositories or bundled catalog.
-        PUi.add(content, PUi.section(this, "Import your driver"), PUi.SECTION_GAP);
-        if (gpu != null) PUi.add(content, PUi.small(this, "This phone uses " + gpu + ". Choose a driver ZIP compatible with this GPU."), 8);
+    """        // TPOY-FEx: retain only the local ZIP picker; omit online source catalog and explanations.
         LinearLayout files = PUi.add(content, PUi.listCard(this), 8);
-        LinearLayout pick = row("Select driver ZIP", "Browse Downloads or any folder on this phone.", v -> pickZip());
+        LinearLayout pick = row("Seleccionar ZIP", "", v -> pickZip());
         pick.addView(chevron());
         files.addView(pick);""")
-
 replace_once(driver_activity,
     "        if (focus != null) { View f = focus; f.post(f::requestFocus); focusSource = null; }",
-    "        // TPOY-FEx: no online source list to restore focus to.")
+    "        // TPOY-FEx: no remote source list.")
+replace_once(driver_activity,
+    "        frame.addView(new BananaBackgroundView(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));",
+    "        frame.setBackgroundColor(Color.BLACK);")
+replace_once(driver_activity,
+    "        if (source == null) main(); else sourcePage();",
+    """        if (source == null) main(); else sourcePage();
+        styleTpoyDriverPage();""")
+insert_once(driver_activity, "    private void render() {",
+    """    private void styleTpoyDriverPage() {
+        content.setBackgroundColor(Color.BLACK);
+        styleTpoyDriverTree(content);
+    }
+    private void styleTpoyDriverTree(View view) {
+        if (view instanceof TextView) ((TextView) view).setTextColor(0xFFFFD54F);
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleTpoyDriverTree(group.getChildAt(i));
+        }
+        view.setBackgroundColor(Color.BLACK);
+    }
 
+""")
 setup_page = "android/app/src/main/java/dev/peanuts/ui/SetupPage.java"
 replace_once(setup_page,
     "    static boolean needed(Activity a) {",
@@ -1369,52 +1359,7 @@ replace_once(touch_controls,
     '                painter.dpad(c, cx[i], cy[i], r[i], dir, rgb, true);')
 
 
-# TPOY-FEx follow-up: black/yellow driver and firmware panels, plus in-game control transparency.
-driver_activity = "android/app/src/main/java/dev/peanuts/ui/DriverActivity.java"
-replace_once(driver_activity,
-    '        PUi.add(content, PUi.section(this, "On this phone"), PUi.SECTION_GAP);',
-    '        // TPOY-FEx: omit the decorative "On this phone" section label.')
-replace_once(driver_activity,
-    '        PUi.add(content, PUi.section(this, "Add a driver"), PUi.SECTION_GAP);',
-    '        // TPOY-FEx: omit the "Import your driver" heading.')
-replace_once(driver_activity,
-    '''        if (gpu != null) PUi.add(content, PUi.small(this, "This phone's GPU is " + gpu + ". "
-                + (family == null ? "Check each release's supported GPUs."
-                : family.equals(DriverMatch.MALI) ? MaliDriver.hint()
-                : "Look for drivers made for Adreno " + family + ".")), 8);''',
-    '        // TPOY-FEx: remove the GPU compatibility explanation; keep the actual driver pickers.')
-replace_once(driver_activity,
-    '        if (source == null) main(); else sourcePage();',
-    '''        if (source == null) main(); else sourcePage();
-        styleTpoyDriverPage();''')
-insert_once(driver_activity, '    private void render() {',
-    '''    private void styleTpoyDriverPage() {
-        content.setBackgroundColor(Color.BLACK);
-        content.setPadding(0, 0, 0, 0);
-        styleTpoyDriverTree(content);
-    }
-
-    private void styleTpoyDriverTree(View view) {
-        view.setBackgroundColor(Color.BLACK);
-        if (view instanceof TextView) {
-            TextView text = (TextView) view;
-            text.setTextColor(0xFFFFD54F);
-        }
-        if (view instanceof RadioButton) {
-            RadioButton radio = (RadioButton) view;
-            android.content.res.ColorStateList tint = new android.content.res.ColorStateList(
-                    new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
-                    new int[] { 0xFFFFD54F, 0xFFFFD54F });
-            radio.setButtonTintList(tint);
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) styleTpoyDriverTree(group.getChildAt(i));
-        }
-    }
-
-''')
-
+# TPOY-FEx follow-up: black/yellow firmware panel and in-game control transparency.
 lib_settings = "android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java"
 replace_once(lib_settings,
     '''        // TPOY-FEx: compact choices only; preserve the original folder and ZIP pickers.
