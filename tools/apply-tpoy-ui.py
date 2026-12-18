@@ -1872,7 +1872,7 @@ insert_once(main,
     "    private void fixGap(LinearLayout col, int gapDp) {",
     """    private void attachTPOYUpscalerButton(FrameLayout frame) {
         Button upscaler = new Button(this);
-        upscaler.setText("UPSCALER");
+        upscaler.setText("GRAFICOS");
         upscaler.setAllCaps(false);
         upscaler.setTextSize(14);
         upscaler.setTypeface(null, android.graphics.Typeface.BOLD);
