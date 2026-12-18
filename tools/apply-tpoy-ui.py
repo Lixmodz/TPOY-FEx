@@ -1309,3 +1309,129 @@ replace_once(controls_painter,
 replace_once(touch_controls,
     '                painter.dpad(c, cx[i], cy[i], r[i], dir, rgb, ControlsDoc.CROSS.equals(list.get(src[i]).style));',
     '                painter.dpad(c, cx[i], cy[i], r[i], dir, rgb, true);')
+
+
+# TPOY-FEx follow-up: black/yellow driver and firmware panels, plus in-game control transparency.
+driver_activity = "android/app/src/main/java/dev/peanuts/ui/DriverActivity.java"
+replace_once(driver_activity,
+    '        PUi.add(content, PUi.section(this, "On this phone"), PUi.SECTION_GAP);',
+    '        // TPOY-FEx: omit the decorative "On this phone" section label.')
+replace_once(driver_activity,
+    '        PUi.add(content, PUi.section(this, "Add a driver"), PUi.SECTION_GAP);',
+    '        // TPOY-FEx: omit the "Import your driver" heading.')
+replace_once(driver_activity,
+    '''        if (gpu != null) PUi.add(content, PUi.small(this, "This phone's GPU is " + gpu + ". "
+                + (family == null ? "Check each release's supported GPUs."
+                : family.equals(DriverMatch.MALI) ? MaliDriver.hint()
+                : "Look for drivers made for Adreno " + family + ".")), 8);''',
+    '        // TPOY-FEx: remove the GPU compatibility explanation; keep the actual driver pickers.')
+replace_once(driver_activity,
+    '        if (source == null) main(); else sourcePage();',
+    '''        if (source == null) main(); else sourcePage();
+        styleTpoyDriverPage();''')
+insert_once(driver_activity, '    private void render() {',
+    '''    private void styleTpoyDriverPage() {
+        content.setBackgroundColor(Color.BLACK);
+        content.setPadding(0, 0, 0, 0);
+        styleTpoyDriverTree(content);
+    }
+
+    private void styleTpoyDriverTree(View view) {
+        view.setBackgroundColor(Color.BLACK);
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            text.setTextColor(0xFFFFD54F);
+        }
+        if (view instanceof RadioButton) {
+            RadioButton radio = (RadioButton) view;
+            android.content.res.ColorStateList tint = new android.content.res.ColorStateList(
+                    new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
+                    new int[] { 0xFFFFD54F, 0xFFFFD54F });
+            radio.setButtonTintList(tint);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleTpoyDriverTree(group.getChildAt(i));
+        }
+    }
+
+''')
+
+lib_settings = "android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java"
+replace_once(lib_settings,
+    '''        // TPOY-FEx: compact choices only; preserve the original folder and ZIP pickers.
+        box.row(new PUi.Setting(a, "📁", "Folder", v -> { d[0].dismiss(); pickFolder(a, REQ_FIRMWARE, "Pick your firmware folder"); }).chevron(a).view);
+        box.row(new PUi.Setting(a, "🗜️", "Zip", v -> { d[0].dismiss(); pickFile(a, REQ_FIRMWARE_ZIP, "Pick your firmware zip", "application/zip"); }).chevron(a).view);
+        d[0] = PUi.sheet(a, "Firmware", box).setPositiveButton("Cancel", null).show();''',
+    '''        // TPOY-FEx: folder-only firmware picker.
+        box.row(new PUi.Setting(a, "📁", "Folder", v -> { d[0].dismiss(); pickFolder(a, REQ_FIRMWARE, "Selecciona la carpeta del firmware"); }).chevron(a).view);
+        d[0] = PUi.sheet(a, "Firmware", box).setPositiveButton("Cancelar", null).show();''')
+replace_once(lib_settings,
+    'w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));',
+    'w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));')
+replace_once(lib_settings,
+    'w.setLayout(Math.max(240, width), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);',
+    'w.setLayout(Math.min(width, (int)(a.getResources().getDisplayMetrics().density * 320)), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);')
+replace_once(lib_settings,
+    'v.setBackgroundColor(android.graphics.Color.WHITE);',
+    'v.setBackgroundColor(android.graphics.Color.BLACK);')
+replace_once(lib_settings,
+    't.setTextColor(android.graphics.Color.BLACK);',
+    't.setTextColor(0xFFFFD54F);')
+replace_once(lib_settings,
+    'if (b != null) b.setTextColor(android.graphics.Color.BLACK);',
+    'if (b != null) b.setTextColor(0xFFFFD54F);')
+
+game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+replace_once(game_activity,
+    'String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")};',
+    'String[] choices = {"Modo de consola", "Pantalla", "Modificar controles", "Transparencia de controles", "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar")};')
+replace_once(game_activity,
+    '''                        } else if (which == 2) {
+                            controls.startEditLayout();
+                        } else {
+                            boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
+                            tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
+                        }''',
+    '''                        } else if (which == 2) {
+                            controls.startEditLayout();
+                        } else if (which == 3) {
+                            android.content.SharedPreferences touchPrefs = getSharedPreferences("touch_controls", MODE_PRIVATE);
+                            int current = Math.round(touchPrefs.getFloat("opacity", 0.82f) * 100f);
+                            android.widget.SeekBar seek = new android.widget.SeekBar(this);
+                            seek.setMax(100);
+                            seek.setProgress(Math.max(0, Math.min(100, current)));
+                            android.widget.TextView value = new android.widget.TextView(this);
+                            value.setText("Visibilidad: " + seek.getProgress() + "%");
+                            value.setTextColor(Color.YELLOW);
+                            value.setPadding(24, 8, 24, 4);
+                            seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                                public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                                    value.setText("Visibilidad: " + progress + "%");
+                                }
+                                public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+                                public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+                            });
+                            android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+                            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+                            box.setPadding(24, 8, 24, 8);
+                            box.addView(value);
+                            box.addView(seek);
+                            AlertDialog opacityDialog = new AlertDialog.Builder(this).setTitle("Transparencia de controles")
+                                    .setView(box).setNegativeButton("Cancelar", null)
+                                    .setPositiveButton("Aplicar", (d, w) -> {
+                                        float alpha = seek.getProgress() / 100f;
+                                        android.content.SharedPreferences.Editor edit = touchPrefs.edit().putFloat("opacity", alpha);
+                                        if (titleId() != null) edit.putFloat(dev.peanuts.touch.ControllerSettings.gameKey("opacity", titleId()), alpha);
+                                        edit.apply();
+                                    }).create();
+                            opacityDialog.setOnShowListener(d -> {
+                                opacityDialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.BLACK));
+                                opacityDialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(0xFFFFD54F);
+                                opacityDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(0xFFFFD54F);
+                            });
+                            opacityDialog.show();
+                        } else {
+                            boolean show = !tpoyPrefs.getBoolean("tpoy_runtime_fps", true);
+                            tpoyPrefs.edit().putBoolean("tpoy_runtime_fps", show).apply();
+                        }''')
