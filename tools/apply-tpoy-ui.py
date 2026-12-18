@@ -1807,9 +1807,11 @@ insert_once(main,
     }
 
     private void openTPOYMods() {
-        List<Game> installed = Game.load(this);
+        // Use the launcher's live library list; Game.load() can be stale while the
+        // home screen is displaying a game that has just been recopiled/installed.
+        final List<Game> installed = new ArrayList<>(games);
         if (installed.isEmpty()) {
-            Toast.makeText(this, "Primero agrega un juego.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Primero recopila o instala un juego.", Toast.LENGTH_LONG).show();
             return;
         }
         if (installed.size() == 1) {
@@ -1819,7 +1821,7 @@ insert_once(main,
         String[] names = new String[installed.size()];
         for (int i = 0; i < installed.size(); i++) names[i] = installed.get(i).name;
         new AlertDialog.Builder(this).setTitle("Mods · Selecciona un juego")
-                .setItems(names, (dialog, which) -> openTPOYModsFor(installed.get(which)))
+                .setItems(names, (selectionDialog, selectedIndex) -> openTPOYModsFor(installed.get(selectedIndex)))
                 .setNegativeButton("Cancelar", null).show();
     }
 
