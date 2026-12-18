@@ -539,7 +539,7 @@ replace_once(library,
     "                if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)\n                notifyTPOYReadyIfAvailable();\n                autoLaunchTPOYReady();")
 
 
-# TPOY-FEx: show installed mods in the Add mods sheet and allow deleting one selected mod.
+# TPOY-FEx: the Add mods sheet lists this game's installed mods and lets the user remove one.
 mod_import_ui = "android/app/src/main/java/dev/peanuts/mods/ModImportUi.java"
 replace_once(mod_import_ui,
     """    public static void pick(Activity a, String titleId, Runnable onFolder, Runnable onZip) {
@@ -552,7 +552,7 @@ replace_once(mod_import_ui,
         d[0] = sheet(a, "Install mod", box);
         d[0].show();
     }""",
-    """    public static void pick(Activity a, String titleId, java.io.File modsRoot, Runnable onFolder, Runnable onZip) {
+    """    public static void pick(Activity a, String titleId, File modsRoot, Runnable onFolder, Runnable onZip) {
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
         android.app.AlertDialog[] d = new android.app.AlertDialog[1];
         box.row(row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); }));
@@ -561,7 +561,7 @@ replace_once(mod_import_ui,
         if (!installed.isEmpty()) {
             box.text("Mods agregados");
             for (ModStore.Mod mod : installed) {
-                box.text("🧩  " + mod.name);
+                box.row(row(a, "🧩", mod.name, v -> { }));
                 box.row(row(a, "🗑️", "Eliminar " + mod.name, v -> {
                     d[0].dismiss();
                     new dev.peanuts.ui.Sheet(a).setTitle("¿Eliminar este mod?")
@@ -570,7 +570,9 @@ replace_once(mod_import_ui,
                                 new Thread(() -> {
                                     String error = null;
                                     try { ModStore.remove(modsRoot, titleId, mod.dir.getName()); }
-                                    catch (java.io.IOException | RuntimeException e) { error = e.getMessage() == null ? e.toString() : e.getMessage(); }
+                                    catch (java.io.IOException | RuntimeException e) {
+                                        error = e.getMessage() == null ? e.toString() : e.getMessage();
+                                    }
                                     final String result = error;
                                     UI.post(() -> {
                                         if (result != null) {
