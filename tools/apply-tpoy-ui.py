@@ -1243,7 +1243,23 @@ replace_once(save_ui,
         stage(a, g, doc, tree);
     }
 
-    /** Import save…: a .zip or a folder, through the system picker */""",
+    static void importPick(MainActivity a, Game g) {
+        if (!ready(a, g, "import")) return;
+        AlertDialog importDialog = new dev.peanuts.ui.Sheet(a).setTitle("Import Save")
+                .setItems(new String[] {"Save Zip", "Folder"}, (d, w) -> {
+                    pendingFor = g;
+                    if (w == 0) {
+                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                        a.startActivityForResult(i, PICK_IMPORT_ZIP);
+                    } else {
+                        dev.peanuts.ui.Toasts.makeText(a, "Pick the save folder", Toast.LENGTH_LONG).show();
+                        a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_IMPORT_DIR);
+                    }
+                }).setNegativeButton("Cancelar", null).show();
+        styleTpoyImportDialog(importDialog);
+    }
+
+    /** MainActivity.onActivityResult: the documents of Back up saves (export) and Import save… */""",
     """    private static void tpoyImportTint(android.view.View v) {
         if (v instanceof android.widget.TextView) ((android.widget.TextView) v).setTextColor(0xFFFFD54F);
         if (v instanceof android.view.ViewGroup) {
