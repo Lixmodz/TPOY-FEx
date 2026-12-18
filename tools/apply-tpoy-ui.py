@@ -986,7 +986,7 @@ insert_once(game_activity,
             getContentResolver().takePersistableUriPermission(picked,
                     data.getFlags() & (android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
         } catch (SecurityException ignored) {}
-        getSharedPreferences("launcher", MODE_PRIVATE).edit()
+        getSharedPreferences("launcher", MODE_PRIVATE | MODE_MULTI_PROCESS).edit()
                 .putString("tpoy_import_save_uri", picked.toString())
                 .putBoolean("tpoy_import_save_tree", request == 7419)
                 .putString("tpoy_import_save_title", titleId())
@@ -1268,7 +1268,7 @@ main_activity = "android/app/src/main/java/dev/nxnative/android/MainActivity.jav
 replace_once(main_activity,
     "        resumed = true;\n        if (gameBox != null && Game.load(this).size() != games.size()) refresh();",
     """        resumed = true;
-        android.content.SharedPreferences tpoyImport = getSharedPreferences("launcher", MODE_PRIVATE);
+        android.content.SharedPreferences tpoyImport = getSharedPreferences("launcher", MODE_PRIVATE | MODE_MULTI_PROCESS);
         String pickedSaveUri = tpoyImport.getString("tpoy_import_save_uri", null);
         if (pickedSaveUri != null) {
             boolean pickedTree = tpoyImport.getBoolean("tpoy_import_save_tree", false);
