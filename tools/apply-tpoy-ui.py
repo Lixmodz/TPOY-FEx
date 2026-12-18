@@ -1220,23 +1220,33 @@ insert_once(game_activity,
                             box.setPadding(pad, pad, pad, pad);
                             box.addView(value);
                             box.addView(opacity);
+                            final float originalOpacity = tpoyPrefs.getFloat("tpoy_controls_opacity", 0.70f);
                             opacity.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
                                 @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
                                     float amount = (progress + 10) / 100f;
                                     value.setText((progress + 10) + "%");
                                     controls.setTPOYOpacity(amount);
-                                    tpoyPrefs.edit().putFloat("tpoy_controls_opacity", amount).apply();
                                 }
                                 @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
                                 @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
                             });
                             AlertDialog opacityDialog = new AlertDialog.Builder(this).setTitle("Transparencia")
-                                    .setView(box).setNegativeButton("Cerrar", null).create();
+                                    .setView(box)
+                                    .setNegativeButton("Cancelar", (dialog, which) -> {
+                                        controls.setTPOYOpacity(originalOpacity);
+                                    })
+                                    .setPositiveButton("Aplicar", (dialog, which) -> {
+                                        float amount = (opacity.getProgress() + 10) / 100f;
+                                        tpoyPrefs.edit().putFloat("tpoy_controls_opacity", amount).apply();
+                                        controls.setTPOYOpacity(amount);
+                                    }).create();
                             opacityDialog.setOnShowListener(d -> {
                                 android.view.Window window = opacityDialog.getWindow();
                                 if (window != null) window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
-                                android.widget.Button close = opacityDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-                                if (close != null) close.setTextColor(0xFFFFD54F);
+                                android.widget.Button cancel = opacityDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+                                android.widget.Button apply = opacityDialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                                if (cancel != null) cancel.setTextColor(0xFFFFD54F);
+                                if (apply != null) apply.setTextColor(0xFFFFD54F);
                                 styleTPOYDialogView(opacityDialog.getWindow().getDecorView());
                             });
                             opacityDialog.show();
@@ -1626,7 +1636,8 @@ game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.jav
 replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java",
     "    private void readPrefs() {",
     """    void setTPOYOpacity(float value) {
-        opacity = Math.max(0f, Math.min(1f, value));
+        float amount = Math.max(0.10f, Math.min(1.0f, value));
+        setAlpha(amount);
         invalidate();
     }
 
