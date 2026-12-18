@@ -197,7 +197,8 @@ insert_once(lib_settings,
         }
     }
 
-""")insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", "    public static void pickFirmware(Activity a) { pickFirmwareSource(a); }\n\n")
+""")
+insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", "    public static void pickFirmware(Activity a) { pickFirmwareSource(a); }\n\n")
 insert_once(library, "    static void buildAll(Activity a) {", "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
 insert_once(library,
     "    private static Build build;",
