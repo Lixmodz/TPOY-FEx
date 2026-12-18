@@ -1642,6 +1642,31 @@ replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java"
         if (!on) return;
         drawControls(c);""")
 
+# TPOY-FEx: the Resume build confirmation is compact, black/yellow and action-only.
+replace_once("android/app/src/ondevice/java/dev/nxnative/android/Ondevice.java",
+    """        void confirm(String t, String msg, String yes, Runnable r) {
+            new dev.peanuts.ui.Sheet(a).setTitle(t).setMessage(msg).setPositiveButton(yes, (d, w) -> r.run()).setNegativeButton("Cancel", null).show();
+        }""",
+    """        void confirm(String t, String msg, String yes, Runnable r) {
+            AlertDialog dialog = new dev.peanuts.ui.Sheet(a).setTitle(null)
+                    .setPositiveButton("Reanudar", (d, w) -> r.run())
+                    .setNegativeButton("Cancelar", null).create();
+            dialog.setOnShowListener(shown -> {
+                android.view.Window window = dialog.getWindow();
+                if (window != null) {
+                    window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+                    window.setLayout(Math.min((int)(a.getResources().getDisplayMetrics().density * 300),
+                            a.getResources().getDisplayMetrics().widthPixels - (int)(a.getResources().getDisplayMetrics().density * 48)),
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                }
+                for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+                    Button action = dialog.getButton(which);
+                    if (action != null) action.setTextColor(0xFFFFD54F);
+                }
+            });
+            dialog.show();
+        }""")
+
 # TPOY-FEx: disable per-game launcher shortcuts so long-pressing the app cannot start a game.
 shortcuts = "android/app/src/main/java/dev/nxnative/android/Shortcuts.java"
 insert_once(shortcuts,
