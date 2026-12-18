@@ -1969,10 +1969,13 @@ SPARKING_ZERO_ID = "010035F022078000"
 
 replace_once(main,
     "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;",
-    "    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\\n    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;")
+    "    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\n    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;")
 replace_once(main,
     """        games.clear();
-        games.addAll(Game.load(this));""",
+        for (Game g : Game.load(this)) {
+            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(g.titleId)) games.add(g);
+        }
+        refreshTpoyPlayButton();""",
     """        games.clear();
         for (Game g : Game.load(this)) {
             if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(g.titleId)) games.add(g);
@@ -2000,8 +2003,8 @@ replace_once(main,
                     fill(o, false);
                 }""")
 replace_once(game_copy,
-    "final class GameCopy {\\n    private GameCopy() {}",
-    "final class GameCopy {\\n    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\\n    private GameCopy() {}")
+    "final class GameCopy {\n    private GameCopy() {}",
+    "final class GameCopy {\n    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\n    private GameCopy() {}")
 replace_once(game_copy,
     """                if (!part.renameTo(dest)) throw new IOException("cannot rename " + part + " to " + dest);
                 done = dest;
@@ -2026,9 +2029,9 @@ replace_once(library,
     """                if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""",
     """                if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""")
 replace_once(library,
-    """            if (id != null) {
+    """        if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(id)) {
             for (Row r : readyRows) {
-                if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""",
+                if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""",
     """            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(id)) {
             for (Row r : readyRows) {
                 if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""")
