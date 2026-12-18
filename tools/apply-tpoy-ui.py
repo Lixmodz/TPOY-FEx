@@ -1814,11 +1814,8 @@ insert_once(main,
 
     private void openTPOYModsFor(Game game) {
         gameSettings(game);
-        View entry = dev.peanuts.mods.CheatsPage.entry(this, game.titleId, game.name,
+        dev.peanuts.mods.CheatsPage.openModsOnly(this, game.titleId, game.name,
                 game.gameDir, game.packDir, this::gameSettingsAgain);
-        if (entry instanceof ViewGroup && ((ViewGroup) entry).getChildCount() > 1) {
-            ((ViewGroup) entry).getChildAt(1).performClick();
-        }
     }
 
 """)
