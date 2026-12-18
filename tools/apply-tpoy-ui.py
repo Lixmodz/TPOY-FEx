@@ -1843,27 +1843,29 @@ insert_once(cheats_page,
     }
 
     private static void modsOnlyPage(Activity a, LinearLayout content, Game g, boolean own) {
-        LinearLayout top = new LinearLayout(a);
-        top.setOrientation(LinearLayout.VERTICAL);
-        top.setPadding(PUi.dp(a, 12), PUi.dp(a, 8), PUi.dp(a, 12), PUi.dp(a, 12));
-        top.setBackgroundColor(0xFF000000);
-        LinearLayout head = PUi.row(a);
-        head.setMinimumHeight(PUi.dp(a, 56));
-        head.addView(PUi.back(a, v -> close()));
-        TextView title = PUi.text(a, "Mods", 23, R.color.bn_text, 800);
-        title.setTextColor(0xFFFFD54F);
-        head.addView(title, PUi.weight());
-        top.addView(head);
-        content.addView(top);
+        content.setBackgroundColor(0xFF000000);
         dev.peanuts.settings.ModsSection.listChanged = CheatsPage::rebuild;
-        LinearLayout card = new LinearLayout(a);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(PUi.dp(a, 12), PUi.dp(a, 8), PUi.dp(a, 12), PUi.dp(a, 8));
-        card.setBackgroundColor(0xFF000000);
-        content.addView(card);
-        card.addView(dev.peanuts.settings.ModsSection.view(a, g.titleId, g.name, g.gameDir, g.packDir, true));
-        styleTPOYMods(content);
-        if (own) stick(content, top);
+        View section = dev.peanuts.settings.ModsSection.view(a, g.titleId, g.name, g.gameDir, g.packDir, true);
+        // Keep the real Peanuts Native import action, but show no section title, empty-state card,
+        // installed-mod rows, catalogue, or build controls in TPOY-FEx.
+        if (section instanceof ViewGroup) {
+            ViewGroup outer = (ViewGroup) section;
+            View body = outer.getChildCount() > 1 ? outer.getChildAt(1) : null;
+            if (body instanceof ViewGroup) {
+                ViewGroup rows = (ViewGroup) body;
+                View addRow = rows.getChildCount() == 0 ? null : rows.getChildAt(rows.getChildCount() - 1);
+                rows.removeAllViews();
+                if (addRow != null) rows.addView(addRow);
+            }
+            if (outer.getChildCount() > 0) outer.removeViewAt(0); // "MODS" section heading
+        }
+        LinearLayout shell = new LinearLayout(a);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setPadding(PUi.dp(a, 18), PUi.dp(a, 18), PUi.dp(a, 18), PUi.dp(a, 18));
+        shell.setBackgroundColor(0xFF000000);
+        shell.addView(section, new LinearLayout.LayoutParams(-1, -2));
+        content.addView(shell, new LinearLayout.LayoutParams(-1, -2));
+        styleTPOYMods(shell);
     }
 
     private static void styleTPOYMods(View view) {
