@@ -1751,6 +1751,4 @@ insert_once(lib_settings,
     }
 
 """)
-replace_once(lib_settings,
-    "try (InputStream in = a.getContentResolver().openInputStream(u); OutputStream o = new FileOutputStream(tmp)) {",
-    "try (InputStream in = (\"file\".equalsIgnoreCase(u.getScheme()) ? new java.io.FileInputStream(new File(u.getPath())) : a.getContentResolver().openInputStream(u)); OutputStream o = new FileOutputStream(tmp)) {")
+
