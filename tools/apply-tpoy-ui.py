@@ -78,7 +78,7 @@ old_home = """    private void buildHome(LinearLayout content) {
         LinearLayout trailing = dev.peanuts.ui.Library.headerTools(this);
         headerButtons(trailing);
         // PEANUTS end
-        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 44), "DRAGON BALL Sparking! ZERO", Prefs.buildId(), trailing)));   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // PEANUTS: rebrand; homeHeader: the build line is no focus stop
+        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 44), "Peanuts Native", Prefs.buildId(), trailing)));   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // PEANUTS: rebrand; homeHeader: the build line is no focus stop
         dev.peanuts.ui.BottomScreen.home(this, () -> page(true));   // PEANUTS: bottom screen (dev.peanuts.ui.BottomScreen)
         Ondevice.attach(this, content, content.getChildCount());   // a game being prepared and its progress (hidden when there is none)
         fixGap(content, Ui.GAP);
@@ -458,7 +458,16 @@ replace_once(game, "        root.addView(handle, root.indexOfChild(panel), new F
 replace_once(game, "        InGamePanel.attach(this, root, panel);   // PEANUTS: the game menu at the left (dev.peanuts.ingame.GameMenu) and its swipe in from the left edge", "        // TPOY-FEx: left-edge game menu and swipe gesture removed.")
 replace_once(game, "        panelHint(root);", "        // TPOY-FEx: no hint for disabled in-game menus.")
 replace_once(side, "    void open() {", "    void open() {\n        // TPOY-FEx: disable the right-side in-game quick menu entirely.\n        if (Boolean.TRUE.equals(Boolean.TRUE)) return;")
-replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">Tpoy-Fex</string>')
+replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">DRAGON BALL Sparking! ZERO</string>')
+
+# TPOY-FEx: use one full-resolution image for both the launcher icon and the in-app logo.
+# Remove all density-specific mipmap variants; Android reads the single drawable-nodpi asset.
+for mipmap_dir in (ROOT / "android/app/src/main/res").glob("mipmap*"):
+    if mipmap_dir.is_dir():
+        shutil.rmtree(mipmap_dir)
+manifest = "android/app/src/main/AndroidManifest.xml"
+replace_once(manifest, 'android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/dragon_ball_sparking_zero"')
+replace_once(manifest, 'android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@drawable/dragon_ball_sparking_zero"')
 
 copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
 replace_once(copy,
