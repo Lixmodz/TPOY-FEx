@@ -1464,7 +1464,8 @@ replace_once(game_activity,
                             controls.startEditLayout();
                         } else if (which == 3) {
                             android.content.SharedPreferences touchPrefs = getSharedPreferences("touch_controls", MODE_PRIVATE);
-                            int current = Math.round(touchPrefs.getFloat("opacity", 0.82f) * 100f);
+                            String opacityKey = titleId() == null ? "opacity" : dev.peanuts.touch.ControllerSettings.gameKey("opacity", titleId());
+                            int current = Math.round(touchPrefs.getFloat(opacityKey, touchPrefs.getFloat("opacity", 0.82f)) * 100f);
                             android.widget.SeekBar seek = new android.widget.SeekBar(this);
                             seek.setMax(100);
                             seek.setProgress(100 - Math.max(0, Math.min(100, current)));
@@ -1507,3 +1508,11 @@ replace_once(game_activity,
 
 # TPOY-FEx: keep drawable/mipmap resources required by the engine and Android UI.
 # The Peanuts Native artwork is omitted from the custom home layout; never delete shared resources.
+
+# Replace only the launcher icon reference; preserve every drawable/mipmap used by the app.
+import re
+manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
+manifest_text = manifest.read_text(encoding="utf-8")
+manifest_text = re.sub(r'android:(?:roundIcon|icon)="[^"]+"',
+                       'android:icon="@android:drawable/sym_def_app_icon"', manifest_text)
+manifest.write_text(manifest_text, encoding="utf-8")
