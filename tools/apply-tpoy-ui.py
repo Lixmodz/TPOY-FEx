@@ -119,6 +119,7 @@ new_home = """    private void buildHome(LinearLayout content) {
         homeAction(content, "⚙️   Driver", () -> dev.peanuts.ui.DriverActivity.open(this));
         homeAction(content, "📁   Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
         homeAction(content, "🎮   Game", this::addGame);
+        homeAction(content, "🖼️   Upscaler", this::openTPOYUpscaler);
 
         tpoyPlayButton = new Button(this);
         tpoyPlayButton.setText("JUGAR");
@@ -142,6 +143,66 @@ new_home = """    private void buildHome(LinearLayout content) {
         refresh();
     }"""
 replace_once(main, old_home, new_home)
+
+# TPOY-FEx: a compact Bilinear / SGSR chooser backed by Peanuts Native's GameUpscaler.
+upscaler = "android/app/src/main/java/dev/nxnative/android/GameUpscaler.java"
+insert_once(upscaler,
+    "    private GameUpscaler() {}",
+    """    private GameUpscaler() {}
+
+    /** TPOY-FEx: expose only Bilinear and SGSR, using the original live Peanuts Native controls. */
+    static void showTPOYPicker(android.app.Activity a, String titleId) {
+        int current = mode(a, titleId);
+        if (current != 1 && current != 4) {
+            mode(a, titleId, 1);   // unsupported previous mode: normalize to Bilinear
+            current = 1;
+        }
+        android.widget.LinearLayout box = new android.widget.LinearLayout(a);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = Math.round(18 * a.getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, pad);
+        box.setBackgroundColor(0xFF000000);
+        android.widget.RadioGroup choices = new android.widget.RadioGroup(a);
+        choices.setOrientation(android.widget.RadioGroup.VERTICAL);
+        String[] labels = {"Bilinear", "SGSR"};
+        int[] nativeModes = {1, 4};
+        for (int i = 0; i < labels.length; i++) {
+            android.widget.RadioButton option = new android.widget.RadioButton(a);
+            option.setId(7100 + i);
+            option.setText(labels[i]);
+            option.setTextColor(0xFFFFD54F);
+            option.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFFFFD54F));
+            option.setTextSize(17);
+            option.setPadding(0, pad / 3, 0, pad / 3);
+            choices.addView(option);
+            if (current == nativeModes[i]) option.setChecked(true);
+        }
+        box.addView(choices);
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(a)
+                .setTitle("Upscaler")
+                .setView(box)
+                .setNegativeButton("Cancelar", null)
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            android.view.Window w = dialog.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+                w.setLayout(Math.round(290 * a.getResources().getDisplayMetrics().density), -2);
+            }
+            android.widget.TextView title = dialog.findViewById(a.getResources().getIdentifier("alertTitle", "id", "android"));
+            if (title != null) title.setTextColor(0xFFFFD54F);
+            android.widget.Button cancel = dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
+            if (cancel != null) cancel.setTextColor(0xFFFFD54F);
+        });
+        choices.setOnCheckedChangeListener((group, id) -> {
+            if (id == 7100 || id == 7101) {
+                mode(a, titleId, nativeModes[id - 7100]);
+                dialog.dismiss();
+            }
+        });
+        dialog.show();
+    }""")
+replace_once(upscaler, "    static final int MODE_DEFAULT = 4;", "    static final int MODE_DEFAULT = 1;   // TPOY-FEx: Bilinear is the default")
 
 # TPOY-FEx: no photo picker button on the home screen.
 
@@ -554,7 +615,24 @@ insert_once(main,
 """)
 insert_once(main,
     "    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }",
-    """    private void homeAction(LinearLayout content, String label, Runnable action) {
+    """    private void openTPOYUpscaler() {
+        final List<Game> installed = new ArrayList<>(games);
+        if (installed.isEmpty()) {
+            Toast.makeText(this, "Primero agrega un juego.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (installed.size() == 1) {
+            GameUpscaler.showTPOYPicker(this, installed.get(0).titleId);
+            return;
+        }
+        String[] names = new String[installed.size()];
+        for (int i = 0; i < installed.size(); i++) names[i] = installed.get(i).name;
+        new AlertDialog.Builder(this).setTitle("Upscaler · Selecciona un juego")
+                .setItems(names, (d, index) -> GameUpscaler.showTPOYPicker(this, installed.get(index).titleId))
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void homeAction(LinearLayout content, String label, Runnable action) {
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
