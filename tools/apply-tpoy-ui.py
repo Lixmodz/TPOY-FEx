@@ -2017,10 +2017,10 @@ replace_once(library,
     """                if (id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""",
     """                if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""")
 replace_once(library,
-    """        if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(id)) {
+    """        if (id != null) {
             for (Row r : readyRows) {
                 if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""",
-    """            if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(id)) {
+    """        if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(id)) {
             for (Row r : readyRows) {
                 if (TPOY_ONLY_TITLE_ID.equalsIgnoreCase(r.id()) && id.equalsIgnoreCase(r.id()) && r.status() == READY && r.game != null) {""")
 # Keep the existing fallback, but restrict it to the one allowed title.
