@@ -53,7 +53,7 @@ library = "android/app/src/main/java/dev/peanuts/ui/Library.java"
 strings = "android/app/src/main/res/values/strings.xml"
 
 replace_once(main, "        bananas.stopWhenIdle();   // Home stops drawing while nobody uses it (dev.peanuts.ui.Ambient)",
-             "        bananas.stopWhenIdle();   // TPOY-FEx keeps the upstream view object but hides its decorative background.\n        frame.setBackgroundColor(android.graphics.Color.WHITE);\n        bananas.setVisibility(View.GONE);")
+             "        bananas.stopWhenIdle();   // TPOY-FEx keeps the upstream view object but hides its decorative background.\n        frame.setBackgroundColor(0xFF030817);\n        getWindow().setNavigationBarColor(0xFF030817);\n        getWindow().getDecorView().setSystemUiVisibility(getWindow().getDecorView().getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);\n        bananas.setVisibility(View.GONE);")
 old_home = """    private void buildHome(LinearLayout content) {
         overlayRow = null;
         // PEANUTS begin: one bar at the top right (dev.peanuts.ui.HomeBar): the library's Find, Sort, View and Build all and the app's update
