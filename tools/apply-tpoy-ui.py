@@ -1458,6 +1458,6 @@ replace_once(game_activity,
 import re
 manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
 manifest_text = manifest.read_text(encoding="utf-8")
-manifest_text = re.sub(r'android:(?:roundIcon|icon)="[^"]+"',
-                       'android:icon="@android:drawable/sym_def_app_icon"', manifest_text)
+manifest_text = re.sub(r'(android:(?:roundIcon|icon)=")[^"]+"',
+                       r'\1@android:drawable/sym_def_app_icon"', manifest_text)
 manifest.write_text(manifest_text, encoding="utf-8")
