@@ -1623,9 +1623,7 @@ replace_once(game_activity,
     '''        android.content.SharedPreferences tpoyPrefs = getSharedPreferences("launcher", MODE_PRIVATE);
         controls.setVisibility(tpoyPrefs.getBoolean("tpoy_controls_visible", true) ? View.VISIBLE : View.GONE);
         controls.setTPOYOpacity(tpoyPrefs.getFloat("tpoy_controls_opacity", 0.70f));''')
-replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java",
-    "        SharedPreferences p = prefs();",
-    "        SharedPreferences p = prefs();\n        button = false;   // TPOY-FEx: show/hide is controlled from the T menu only.")
+# Removed the obsolete floating toggle by patching only its draw/touch hook, not shared preference reads.
 replace_once("android/app/src/main/java/dev/nxnative/android/TouchControls.java",
     """        boolean on = active();
         if (button) painter.toggle(c, tx, ty, tr, on);
