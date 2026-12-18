@@ -1285,8 +1285,8 @@ replace_once(controls_painter,
     """    private void base(int rgb, boolean held) {
         fill.setShader(null);
         fill.setColor(held ? argb(0.93f * clear(), 0xFFFFFF) : argb(fillA(rgb), rgb == Colors.NONE ? Colors.DARK : rgb));
-        fill.setShadowLayer(2.5f * dp, 0, 1.5f * dp, argb(0.42f * Math.min(1, opacity / 0.7f), 0));
-        edge.setColor(argb(0.22f * clear(), 0xFFFFFF));
+        fill.setShadowLayer(1.0f * dp, 0, 0.6f * dp, argb(0.24f * Math.min(1, opacity / 0.7f), 0));
+        edge.setColor(argb(0.68f * clear(), 0xFFFFFF));
     }""",
     """    private void base(int rgb, boolean held) {
         fill.setShader(null);
