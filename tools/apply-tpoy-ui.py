@@ -1912,7 +1912,7 @@ insert_once(mods_section,
     "    private boolean tpoyLauncherOnly = false;\n")
 replace_once(mods_section,
     "        View get = dev.peanuts.ui.ModCatalogUi.row(a, (value, tap) -> icon(ui.setting(\"\", \"Get mods\", value, tap), \"download\"), titleId, gameName, game == null ? null : game.getPath(),\n                pack.getPath(), ModStore.gameDir(ModRuntime.modsRoot(home), titleId), importTitle == null && deleteTitle == null);",
-    "        if (!tpoyLauncherOnly) {\n            View get = dev.peanuts.ui.ModCatalogUi.row(a, (value, tap) -> icon(ui.setting(\"\", \"Get mods\", value, tap), \"download\"), titleId, gameName, game == null ? null : game.getPath(),\n                    pack.getPath(), ModStore.gameDir(ModRuntime.modsRoot(home), titleId), importTitle == null && deleteTitle == null);\n            if (get != null) body.addView(get, SectionUi.lp(0, 0));\n        }")
+    "        View get = dev.peanuts.ui.ModCatalogUi.row(a, (value, tap) -> icon(ui.setting(\"\", \"Get mods\", value, tap), \"download\"), titleId, gameName, game == null ? null : game.getPath(),\n                pack.getPath(), ModStore.gameDir(ModRuntime.modsRoot(home), titleId), importTitle == null && deleteTitle == null);\n        if (!tpoyLauncherOnly && get != null) body.addView(get, SectionUi.lp(0, 0));")
 replace_once(mods_section, "        if (mods.size() > 1) {", "        if (!tpoyLauncherOnly && mods.size() > 1) {")
 replace_once(mods_section, "        if (ModStore.needsBuild(mods)) buildRows(mods);", "        if (!tpoyLauncherOnly && ModStore.needsBuild(mods)) buildRows(mods);")
 # The upstream Install mod… button is kept as-is; the TPOY page retains its native importer.
