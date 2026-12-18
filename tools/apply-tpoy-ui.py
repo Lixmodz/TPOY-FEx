@@ -64,37 +64,41 @@ old_home = """    private void buildHome(LinearLayout content) {
     }"""
 new_home = """    private void buildHome(LinearLayout content) {
         overlayRow = null;
-        content.setBackgroundColor(android.graphics.Color.WHITE);
-        content.setPadding(dp(18), dp(24), dp(18), dp(24));
+        android.graphics.drawable.GradientDrawable space = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0xFF05091C, 0xFF101B3D, 0xFF030817});
+        content.setBackground(space);
+        content.setPadding(dp(18), dp(26), dp(18), dp(24));
         TextView brand = new TextView(this);
-        brand.setText("Tpoy-Fex");
-        brand.setTextColor(0xFF111111);
-        brand.setTextSize(28);
+        brand.setText("TPOY-FEx");
+        brand.setTextColor(0xFFFFD95A);
+        brand.setTextSize(30);
         brand.setTypeface(null, android.graphics.Typeface.BOLD);
         brand.setGravity(Gravity.CENTER);
-        Ui.add(content, brand, 8);
-        // TPOY-FEx: keep Peanuts Native preparation progress attached to the new home screen.
+        brand.setShadowLayer(dp(12), 0, 0, 0xFFFFB300);
+        Ui.add(content, brand, 18);
         Ondevice.attach(this, content, content.getChildCount());
 
-        homeAction(content, "ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
-        homeAction(content, "Driver", () -> dev.peanuts.ui.DriverActivity.open(this));
-        homeAction(content, "Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
-        homeAction(content, "Game", this::addGame);
+        homeAction(content, "🔑   ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
+        homeAction(content, "⚙️   Driver", () -> dev.peanuts.ui.DriverActivity.open(this));
+        homeAction(content, "📁   Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
+        homeAction(content, "🎮   Game", this::addGame);
 
-        // TPOY-FEx: a single Jugar button replaces the old image/title game card.
         tpoyPlayButton = new Button(this);
-        tpoyPlayButton.setText("Jugar");
+        tpoyPlayButton.setText("JUGAR");
         tpoyPlayButton.setAllCaps(false);
-        tpoyPlayButton.setTextSize(17);
+        tpoyPlayButton.setTextSize(23);
         tpoyPlayButton.setTypeface(null, android.graphics.Typeface.BOLD);
+        tpoyPlayButton.setTextColor(0xFFFFE7A0);
+        tpoyPlayButton.setShadowLayer(dp(8), 0, 0, 0xFFFFB300);
         tpoyPlayButton.setOnClickListener(v -> dev.peanuts.ui.Library.playLatestReady(this));
-        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58));
-        playLp.topMargin = dp(10);
+        styleTPOYHomeButton(tpoyPlayButton, true);
+        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(76));
+        playLp.topMargin = dp(34);
         content.addView(tpoyPlayButton, playLp);
         refreshTpoyPlayButton();
         dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(this::refreshTpoyPlayButton));
 
-        // Keep the engine's internal game model for Build, without showing the original Games library.
         gameBox = new LinearLayout(this);
         gameBox.setOrientation(LinearLayout.VERTICAL);
         gameBox.setVisibility(View.GONE);
@@ -103,62 +107,7 @@ new_home = """    private void buildHome(LinearLayout content) {
     }"""
 replace_once(main, old_home, new_home)
 
-# TPOY-FEx: user-selectable home photo. Uses Android's document picker and a persisted read grant.
-replace_once(main,
-    "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;",
-    "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6, PICK_TPOY_PHOTO = 71;")
-replace_once(main,
-    "    private LinearLayout gameBox;   // the game cards (refresh)",
-    """    private LinearLayout gameBox;   // the game cards (refresh)
-    private ImageView tpoyPhoto;""")
-replace_once(main,
-    "        Ui.add(content, brand, 8);",
-    """        Ui.add(content, brand, 8);
-        tpoyPhoto = new ImageView(this);
-        tpoyPhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        tpoyPhoto.setAdjustViewBounds(true);
-        tpoyPhoto.setVisibility(View.GONE);
-        LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(170));
-        photoLp.topMargin = dp(12);
-        content.addView(tpoyPhoto, photoLp);
-        restoreTPOYPhoto();
-        homeAction(content, "Elegir foto", this::chooseTPOYPhoto);""")
-insert_once(main, "    private void fixGap(LinearLayout col, int gapDp) {",
-    """    private void chooseTPOYPhoto() {
-        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        pick.addCategory(Intent.CATEGORY_OPENABLE);
-        pick.setType("image/*");
-        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(pick, PICK_TPOY_PHOTO);
-    }
-
-    private void restoreTPOYPhoto() {
-        if (tpoyPhoto == null) return;
-        String saved = getSharedPreferences("tpoy_fex_launcher", MODE_PRIVATE).getString("home_photo_uri", null);
-        if (saved == null) { tpoyPhoto.setVisibility(View.GONE); return; }
-        try {
-            tpoyPhoto.setImageURI(Uri.parse(saved));
-            tpoyPhoto.setVisibility(View.VISIBLE);
-        } catch (RuntimeException e) {
-            tpoyPhoto.setVisibility(View.GONE);
-            android.util.Log.w("TPOY-FEx", "Could not restore selected home photo", e);
-        }
-    }
-
-""")
-replace_once(main,
-    "        if (dev.peanuts.ui.LibrarySettings.result(this, request, result, data)) return;",
-    """        if (request == PICK_TPOY_PHOTO) {
-            if (result == RESULT_OK && data != null && data.getData() != null) {
-                Uri photo = data.getData();
-                try { getContentResolver().takePersistableUriPermission(photo, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
-                catch (SecurityException ignored) {}
-                getSharedPreferences("tpoy_fex_launcher", MODE_PRIVATE).edit().putString("home_photo_uri", photo.toString()).apply();
-                if (tpoyPhoto != null) { tpoyPhoto.setImageURI(photo); tpoyPhoto.setVisibility(View.VISIBLE); }
-            }
-            return;
-        }
-        if (dev.peanuts.ui.LibrarySettings.result(this, request, result, data)) return;""")
+# TPOY-FEx: no photo picker button on the home screen.
 
 replace_once(lib_settings,
     """        Sheet.Body box = new Sheet.Body(a);
@@ -548,13 +497,48 @@ insert_once(main,
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
-        button.setTextColor(android.graphics.Color.BLACK);
-        button.setTextSize(16);
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFF2F2F2));
+        button.setTextColor(0xFFF4F8FF);
+        button.setTextSize(19);
+        button.setTypeface(null, android.graphics.Typeface.BOLD);
+        button.setShadowLayer(dp(5), 0, 0, 0xFF00D9FF);
+        styleTPOYHomeButton(button, false);
         button.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
-        lp.topMargin = dp(8);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(74));
+        lp.topMargin = dp(18);
         content.addView(button, lp);
+    }
+
+    private void styleTPOYHomeButton(Button button, boolean mainAction) {
+        float radius = dp(13);
+        android.graphics.drawable.GradientDrawable normal = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0xFF123B58, 0xFF071B35, 0xFF102B49});
+        normal.setCornerRadius(radius);
+        normal.setStroke(dp(2), 0xFF43E8FF);
+        android.graphics.drawable.GradientDrawable pressed = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0xFFFFF1A8, 0xFFFFB300, 0xFFFF7A00});
+        pressed.setCornerRadius(radius);
+        pressed.setStroke(dp(3), 0xFFFFE66D);
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_pressed}, pressed);
+        states.addState(new int[] {android.R.attr.state_focused}, pressed);
+        states.addState(new int[] {}, normal);
+        android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0xAAFFD54F), states, null);
+        button.setBackground(ripple);
+        button.setPadding(dp(14), dp(8), dp(14), dp(8));
+        button.setElevation(dp(mainAction ? 12 : 7));
+        button.setMinHeight(dp(mainAction ? 76 : 74));
+        button.setOnTouchListener((v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.975f).scaleY(0.975f).translationZ(dp(3)).setDuration(90).start();
+            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
+                    || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).translationZ(0).setDuration(150).start();
+            }
+            return false;
+        });
     }
 
     private void refreshTpoyPlayButton() {
