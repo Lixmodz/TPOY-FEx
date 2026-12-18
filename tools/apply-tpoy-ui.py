@@ -197,8 +197,7 @@ insert_once(lib_settings,
         }
     }
 
-""")
-insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", "    public static void pickFirmware(Activity a) { pickFirmwareSource(a); }\n\n")
+""")insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", "    public static void pickFirmware(Activity a) { pickFirmwareSource(a); }\n\n")
 insert_once(library, "    static void buildAll(Activity a) {", "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
 insert_once(library,
     "    private static Build build;",
@@ -397,8 +396,7 @@ replace_once(driver_activity,
         }
 
         PUi.add(content, PUi.section(this, "From a file"), PUi.SECTION_GAP);
-        LinearLayout files = PUi.add(content, PUi.listCard(this), 8);\n        List<File> zips = new ArrayList<>();
-        try { zips = DriverPort.zips(this); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver zips: " + e); }
+        LinearLayout files = PUi.add(content, PUi.listCard(this), 8);\n        List<File> zips = new ArrayList<>();        try { zips = DriverPort.zips(this); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver zips: " + e); }
         for (File z : zips) {
             LinearLayout r = row(z.getName(), "In the app's driver folder.", null);
             Button b = PUi.button(this, "Install", PUi.Kind.TONAL, v -> installFile(z.getName(), () -> DriverPort.install(this, z)));
@@ -459,18 +457,30 @@ replace_once(game, "        panelHint(root);", "        // TPOY-FEx: no hint for
 replace_once(side, "    void open() {", "    void open() {\n        // TPOY-FEx: disable the right-side in-game quick menu entirely.\n        if (Boolean.TRUE.equals(Boolean.TRUE)) return;")
 replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">DRAGON BALL Sparking! ZERO</string>')
 
-# TPOY-FEx: use one full-resolution image for both the launcher icon and the in-app logo.
-# Remove all density-specific mipmap variants; Android reads the single drawable-nodpi asset.
+# TPOY-FEx: keep the launcher icon as one PNG in a single mipmap resource folder.
+# The in-app logo remains in drawable-nodpi; Android resolves the manifest icon via mipmap.
+mipmap_icon_dir = ROOT / "android/app/src/main/res/mipmap-nodpi"
+mipmap_icon_dir.mkdir(parents=True, exist_ok=True)
+shutil.copy2(brand_asset, mipmap_icon_dir / "ic_launcher.png")
 for mipmap_dir in (ROOT / "android/app/src/main/res").glob("mipmap*"):
-    if mipmap_dir.is_dir():
+    if mipmap_dir.is_dir() and mipmap_dir != mipmap_icon_dir:
         shutil.rmtree(mipmap_dir)
 
-# TPOY-FEx: remove the unused default res/drawable directory (243 upstream XML assets).
-# Keep drawable-nodpi-v4 and other qualified resource directories untouched.
-unused_drawable_dir = ROOT / "android/app/src/main/res/drawable"
-if unused_drawable_dir.is_dir():
-    shutil.rmtree(unused_drawable_dir)
-# Keep the manifest icon reference already configured above; this cleanup only removes res/drawable.
+# Keep the dialog background used by values.xml before removing the default drawable folder.
+# drawable-nodpi-v4 is intentionally preserved and is a valid @drawable resource qualifier.
+drawable_dir = ROOT / "android/app/src/main/res/drawable"
+dialog_source = drawable_dir / "bn_dialog_bg.xml"
+dialog_target_dir = ROOT / "android/app/src/main/res/drawable-nodpi-v4"
+dialog_target_dir.mkdir(parents=True, exist_ok=True)
+if dialog_source.is_file():
+    shutil.copy2(dialog_source, dialog_target_dir / "bn_dialog_bg.xml")
+else:
+    raise SystemExit("Required Peanuts Native resource missing: res/drawable/bn_dialog_bg.xml")
+
+# TPOY-FEx: remove the default res/drawable directory after preserving the referenced dialog.
+# Keep drawable-nodpi-v4 and all other qualified resource directories untouched.
+if drawable_dir.is_dir():
+    shutil.rmtree(drawable_dir)
 
 copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
 replace_once(copy,
@@ -597,8 +607,7 @@ insert_once(main,
         pressed.setStroke(dp(3), 0xFFFFE66D);
         android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
         states.addState(new int[] {android.R.attr.state_pressed}, pressed);        states.addState(new int[] {android.R.attr.state_focused}, pressed);
-        states.addState(new int[] {}, normal);
-        android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
+        states.addState(new int[] {}, normal);        android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0xAAFFD54F), states, null);
         button.setBackground(ripple);
         button.setPadding(dp(14), dp(8), dp(14), dp(8));
@@ -848,148 +857,3 @@ replace_once(prepare_cover,
         video.setOnPreparedListener(mp -> {
             mp.setLooping(true);
             mp.setVolume(0f, 0f);
-            // Fill the entire screen while preserving the video's aspect ratio.
-            // Cropping the excess edges prevents black bars on wider device screens.
-            if (android.os.Build.VERSION.SDK_INT >= 24) {
-                mp.setVideoScalingMode(android.media.MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
-            }
-            video.start();
-        });
-        video.setOnErrorListener((mp, what, extra) -> {
-            android.util.Log.w("TPOY-FEx", "Loading background video unavailable: " + what + "/" + extra);
-            return true;
-        });
-        addView(video, new LayoutParams(-1, -1));
-
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.START);
-        int pad = PUi.dp(a, 8);
-        col.setPadding(pad, pad, pad, pad);
-
-        bar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setIndeterminate(false);
-        bar.setMax(1000);
-        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFFD54F));
-        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF454545));
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(PUi.dp(a, 116), PUi.dp(a, 4));
-        col.addView(bar, bp);
-
-        count = new TextView(a);
-        count.setText("0%");
-        count.setTextColor(0xFFFFD54F);
-        count.setTextSize(18);
-        count.setGravity(Gravity.START);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
-        cp.topMargin = PUi.dp(a, 3);
-        col.addView(count, cp);
-
-        LayoutParams progressPosition = new LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
-        progressPosition.leftMargin = PUi.dp(a, 12);
-        progressPosition.topMargin = PUi.dp(a, 12);
-        addView(col, progressPosition);""")
-replace_once(prepare_cover,
-    """        bar.setMax(total);
-        bar.setProgress(done);
-        count.setText(PUi.joined("Preparing shaders", String.format(Locale.US, "%,d of %,d", done, total), (int) (100L * done / total) + "%"));
-        peanut.open(done / (float) total);""",
-    """        bar.setMax(total);
-        bar.setProgress(done);
-        count.setText((int) (100L * done / total) + "%");""")
-replace_once(prepare_cover,
-    "    @Override protected void onDetachedFromWindow() { back.setRunning(false); super.onDetachedFromWindow(); }",
-    "    @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); }")
-
-
-# TPOY-FEx: diagnose .nup import checks and surface failures instead of silently losing the background thread.
-replace_once(main, "    private void addAll(List<File> picked, boolean single) {\n        dev.peanuts.ui.Toasts.makeText(this, single ? \"Checking \" + picked.get(0).getName() + \"…\" : \"Checking \" + picked.size() + \" games…\", Toast.LENGTH_SHORT).show();\n        new Thread(() -> {\n            List<Pick> out = new ArrayList<>();\n            for (File g : picked) {\n                Pick k = new Pick(g);\n                out.add(k);\n                if (Nup.wrongCase(g)) { k.error = g.getName() + \": rename it so that its name ends in \\\".nup\\\" or \\\".nsp\\\" (lower case).\"; continue; }\n                try { k.id = Pack.playableIdOf(g); } catch (IOException e) {   // playableIdOf: program 0, else a program n > 0 this APK runs (a Switch 2 Edition)\n                    k.error = e.getMessage();\n                    if (e instanceof Nsp.Refused) k.plain = ((Nsp.Refused) e).plain;\n                    android.util.Log.w(\"nxnative\", \"[RED] Add game: \" + g.getName() + \": \" + e);\n                    continue;\n                }\n                List<String> members = Pack.nupMembers(g);   // a collection's .nup: a card per game in it, each with its own pack\n                fill(k, single && members.size() < 2);\n                for (int m = 1; m < members.size(); m++) {\n                    Pick o = new Pick(g);\n                    o.id = members.get(m);\n                    out.add(o);\n                    fill(o, false);\n                }\n            }\n            boolean one = single && out.size() == 1;   // a collection picked alone sums up its games as several do\n            runOnUiThread(() -> { if (!isFinishing()) added(out, one); });\n        }, \"nx-add-game\").start();\n    }", "    private void addAll(List<File> picked, boolean single) {\n        dev.peanuts.ui.Toasts.makeText(this, single ? \"Checking \" + picked.get(0).getName() + \"…\" : \"Checking \" + picked.size() + \" games…\", Toast.LENGTH_SHORT).show();\n        android.util.Log.i(\"nxnative\", \"[TPOY][NUP] addAll start: single=\" + single + \", count=\" + picked.size() + \", files=\" + picked);\n        new Thread(() -> {\n            long startedAt = android.os.SystemClock.elapsedRealtime();\n            try {\n            List<Pick> out = new ArrayList<>();\n            for (File g : picked) {\n                android.util.Log.i(\"nxnative\", \"[TPOY][NUP] checking file: \" + g + \", exists=\" + g.exists() + \", readable=\" + g.canRead() + \", bytes=\" + g.length());\n                Pick k = new Pick(g);\n                out.add(k);\n                if (Nup.wrongCase(g)) { k.error = g.getName() + \": rename it so that its name ends in \\\".nup\\\" or \\\".nsp\\\" (lower case).\"; continue; }\n                try { k.id = Pack.playableIdOf(g); } catch (IOException e) {   // playableIdOf: program 0, else a program n > 0 this APK runs (a Switch 2 Edition)\n                    k.error = e.getMessage();\n                    if (e instanceof Nsp.Refused) k.plain = ((Nsp.Refused) e).plain;\n                    android.util.Log.w(\"nxnative\", \"[RED] Add game: \" + g.getName() + \": \" + e);\n                    continue;\n                }\n                android.util.Log.i(\"nxnative\", \"[TPOY][NUP] resolving NUP members: \" + g.getName());\n                List<String> members = Pack.nupMembers(g);\n                android.util.Log.i(\"nxnative\", \"[TPOY][NUP] members resolved: \" + members.size());   // a collection's .nup: a card per game in it, each with its own pack\n                fill(k, single && members.size() < 2);\n                for (int m = 1; m < members.size(); m++) {\n                    Pick o = new Pick(g);\n                    o.id = members.get(m);\n                    out.add(o);\n                    fill(o, false);\n                }\n            }\n            boolean one = single && out.size() == 1;   // a collection picked alone sums up its games as several do\n            android.util.Log.i(\"nxnative\", \"[TPOY][NUP] checks finished in \" + (android.os.SystemClock.elapsedRealtime() - startedAt) + \" ms; picks=\" + out.size());\n            runOnUiThread(() -> { if (!isFinishing()) added(out, one); });\n            } catch (Throwable failure) {\n                android.util.Log.e(\"nxnative\", \"[TPOY][NUP] FATAL while checking selected game(s): \" + picked, failure);\n                runOnUiThread(() -> {\n                    if (!isFinishing()) error(\"No se pudo comprobar el archivo del juego: \" + failure.getClass().getSimpleName() + \": \" + String.valueOf(failure.getMessage()) + \". Revisa el registro TPOY para ver el detalle.\");\n                });\n            }\n        }, \"nx-add-game\").start();\n    }")
-
-# TPOY-FEx: a single selected .nup may expand into multiple title IDs. The upstream
-# multi-item branch only creates Prepare cards in the hidden engine library; route the
-# first validated member through the original Ondevice confirmation so the user sees
-# Cancelar / Preparar before any on-device build starts.
-insert_once(main,
-    "        List<String> ok = new ArrayList<>(), unsupported = new ArrayList<>(), prepare = new ArrayList<>(), noPack = new ArrayList<>(), failed = new ArrayList<>(), twice = new ArrayList<>();",
-    """        if (!picks.isEmpty() && Nup.isNup(picks.get(0).game)) {
-            File selectedNup = picks.get(0).game;
-            boolean oneSelectedFile = true;
-            for (Pick item : picks) if (!selectedNup.equals(item.game)) { oneSelectedFile = false; break; }
-            if (oneSelectedFile) {
-                for (Pick item : picks) {
-                    if (item.error != null || item.unsupported) continue;
-                    if (item.pack != null) {
-                        addWithPack(item.game, item.id, item.pack.dir, null);
-                        return;
-                    }
-                    if (item.dump || (item.found != null && item.found.error == null) || (item.found != null && item.found.otherBuild)) {
-                        android.util.Log.i("nxnative", "[TPOY][NUP] showing original Prepare confirmation for selected collection, titleId=" + item.id);
-                        Ondevice.prepare(this, item.game, false);
-                        return;
-                    }
-                }
-            }
-        }
-""")
-
-
-# TPOY-FEx: simplify gameplay notices and keep a compact FPS + battery-temperature HUD.
-exit_watch = "android/app/src/main/java/dev/nxnative/android/ExitWatch.java"
-replace_once(exit_watch,
-    "                showing = b.show();",
-    """                // TPOY-FEx: retain exit diagnostics without showing the interruption dialog.
-                shown(a);""")
-
-replace_once(main,
-    """        // PEANUTS begin: recommend Turnip before a system-driver launch, or warn before a known bad driver build's, each with a one-launch bypass.
-        if (GpuDriver.launchesSystem(this, g.titleId) && Readiness.customDriversFit(Prefs.facts(this, Recommend.SYSTEM))) {   // only where a custom driver can load: a Mali, Xclipse or PowerVR GPU has its system driver alone
-            new dev.peanuts.ui.Sheet(this).setTitle("Turnip recommended")
-                    .setMessage("You're about to play with the system GPU driver. We recommend Turnip for better game compatibility and stability."
-                            + (GpuDriver.selected(this, g.titleId) != null ? "\\n\\nAn extra driver setting is forcing the system driver. Change that setting to use your selected driver." : ""))
-                    .setPositiveButton("Choose driver", (d, w) -> {
-                        gameSettings(g);
-                        dev.peanuts.ui.DriverActivity.openForGame(this, g.titleId, g.name);
-                    })
-                    .setNeutralButton("Play anyway", (d, w) -> startWithDriver(g))
-                    .setNegativeButton("Cancel", null).show();
-            return;
-        }
-        // A known bad build (KnownDrivers) on this GPU: asked at each start, the player decides""",
-    """        // TPOY-FEx: bypass the Turnip recommendation; use the current driver selection.
-        // A known bad build (KnownDrivers) on this GPU: asked at each start, the player decides""")
-
-hud = "android/app/src/main/java/dev/peanuts/overlay/Hud.java"
-replace_once(hud,
-    'static String style(SharedPreferences p) { return p.getString(STYLE, "table"); }',
-    'static String style(SharedPreferences p) { return p.getString(STYLE, "pill"); }')
-replace_once(hud,
-    'static String preset(SharedPreferences p) { return p.getString(PRESET, "pill".equals(style(p)) ? "normal" : HudSettings.DEFAULT_PRESET); }',
-    'static String preset(SharedPreferences p) { return p.getString(PRESET, "minimal"); }')
-
-hud_settings = "android/app/src/main/java/dev/peanuts/overlay/HudSettings.java"
-replace_once(hud_settings,
-    'static final String[] PILL_MINIMAL = {"fps"};',
-    'static final String[] PILL_MINIMAL = {"fps", "battery"};')
-
-
-# TPOY-FEx: replace the branded game-start cover with a plain black screen.
-start_cover = "android/app/src/main/java/dev/peanuts/ui/StartCover.java"
-replace_once(start_cover,
-    "        g.setBackgroundColor(PUi.col(act, R.color.bn_bg));",
-    "        g.setBackgroundColor(android.graphics.Color.BLACK);")
-replace_once(start_cover,
-    "        back = new BananaBackgroundView(act);\n        BackgroundFlow.clock(back);",
-    "        back = new BananaBackgroundView(act);\n        back.setVisibility(View.GONE);   // TPOY-FEx: no decorative background during game startup.\n        BackgroundFlow.clock(back);")
-replace_once(start_cover,
-    "        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));",
-    "        col.setVisibility(View.GONE);   // TPOY-FEx: hide game art, peanut mark and title; keep a full black cover.\n        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));")
-
-
-# TPOY-FEx: concise game-source labels and a fixed green FPS indicator.
-replace_once(main,
-    'new String[] {"A folder (with base/, and updates/ if any)", "A .nup file, or an NSP Box .nsp file"}',
-    'new String[] {"Carpeta", ".nup"}')
-
-hud = "android/app/src/main/java/dev/peanuts/overlay/Hud.java"
-replace_once(hud,
-    """            int col = lv == 2 ? RED : lv == 1 ? dev.peanuts.ingame.Look.BAD : dev.peanuts.ingame.Look.YELLOW;""",
-    """            int col = 0xFF00C853;   // TPOY-FEx: always green FPS indicator.""")
