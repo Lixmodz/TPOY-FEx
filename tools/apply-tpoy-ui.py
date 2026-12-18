@@ -109,7 +109,8 @@ replace_once(main,
     "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6, PICK_TPOY_PHOTO = 71;")
 replace_once(main,
     "    private LinearLayout gameBox;   // the game cards (refresh)",
-    "    private LinearLayout gameBox;   // the game cards (refresh)\\n    private ImageView tpoyPhoto;")
+    """    private LinearLayout gameBox;   // the game cards (refresh)
+    private ImageView tpoyPhoto;""")
 replace_once(main,
     "        Ui.add(content, brand, 8);",
     """        Ui.add(content, brand, 8);
@@ -1468,12 +1469,12 @@ replace_once(game_activity,
                             seek.setMax(100);
                             seek.setProgress(100 - Math.max(0, Math.min(100, current)));
                             android.widget.TextView value = new android.widget.TextView(this);
-                            value.setText("Transparencia: " + (100 - seek.getProgress()) + "%");
+                            value.setText("Transparencia: " + seek.getProgress() + "%");
                             value.setTextColor(Color.YELLOW);
                             value.setPadding(24, 8, 24, 4);
                             seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
                                 public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
-                                    value.setText("Transparencia: " + (100 - progress) + "%");
+                                    value.setText("Transparencia: " + progress + "%");
                                 }
                                 public void onStartTrackingTouch(android.widget.SeekBar bar) {}
                                 public void onStopTrackingTouch(android.widget.SeekBar bar) {}
