@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
 """Apply TPOY-FEx launcher and quick-panel branding to the pinned Peanuts Native source."""
 from pathlib import Path
+import shutil
 
-ROOT = Path(__file__).resolve().parents[1] / "engine" / "peanuts-native"
+REPO = Path(__file__).resolve().parents[1]
+ROOT = REPO / "engine" / "peanuts-native"
+brand_asset = REPO / "assets" / "dragon_ball_sparking_zero.webp"
+brand_target = ROOT / "android/app/src/main/res/drawable-nodpi/dragon_ball_sparking_zero.webp"
+if not brand_asset.is_file():
+    raise SystemExit(f"Missing launcher logo asset: {brand_asset}")
+brand_target.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(brand_asset, brand_target)
 
 def replace_once(path: str, old: str, new: str) -> None:
     p = ROOT / path
@@ -69,14 +77,14 @@ new_home = """    private void buildHome(LinearLayout content) {
                 new int[] {0xFF05091C, 0xFF101B3D, 0xFF030817});
         content.setBackground(space);
         content.setPadding(dp(18), dp(26), dp(18), dp(24));
-        TextView brand = new TextView(this);
-        brand.setText("TPOY-FEx");
-        brand.setTextColor(0xFFFFD95A);
-        brand.setTextSize(30);
-        brand.setTypeface(null, android.graphics.Typeface.BOLD);
-        brand.setGravity(Gravity.CENTER);
-        brand.setShadowLayer(dp(12), 0, 0, 0xFFFFB300);
-        Ui.add(content, brand, 18);
+        android.widget.ImageView brand = new android.widget.ImageView(this);
+        brand.setImageResource(R.drawable.dragon_ball_sparking_zero);
+        brand.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        brand.setAdjustViewBounds(true);
+        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(170));
+        brandLp.bottomMargin = dp(18);
+        content.addView(brand, brandLp);
         Ondevice.attach(this, content, content.getChildCount());
 
         homeAction(content, "🔑   ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
