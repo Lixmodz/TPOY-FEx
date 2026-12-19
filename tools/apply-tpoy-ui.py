@@ -2213,7 +2213,7 @@ insert_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
             }
         }
         if (!keys.isFile()) {
-            Toasts.makeText(a, "SPARKING: no se encontró prod.keys.", Toast.LENGTH_LONG).show();
+            Toasts.makeText(a, "No se encontró prod.keys junto al juego.", Toast.LENGTH_LONG).show();
             return;
         }
         File selectedKeys = keys;
@@ -2222,9 +2222,9 @@ insert_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
             if (android.os.Environment.isExternalStorageManager()) extractFonts(a, folder.getAbsolutePath(), null);
             else {
                 fontsState = "Waiting for file access: allow All files access for the app, and the firmware is read.";
-                askAccess(a, "La carpeta SPARKING necesita acceso a los archivos para leer el Firmware.");
+                askAccess(a, "La carpeta seleccionada necesita acceso a los archivos para leer el Firmware.");
             }
-            Toasts.makeText(a, "SPARKING: prod.keys detectado; leyendo Firmware.", Toast.LENGTH_LONG).show();
+            Toasts.makeText(a, "ProdKeys detectado; leyendo Firmware de esta misma carpeta.", Toast.LENGTH_LONG).show();
         });
     }
 
@@ -2297,7 +2297,7 @@ replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
                     if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
                     else pickNup();
                 }).setNegativeButton("Cancelar", null));""",
-    """        pickFolder(PICK_SPARKING_FOLDER, "Primero selecciona la carpeta SPARKING (Firmware + prod.keys)");""")
+    """        pickFolder(PICK_SPARKING_FOLDER, "Selecciona la carpeta donde están el .nup, el Firmware extraído y prod.keys");""")
 
 insert_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
     "    /**\n     * Add game without All files access:",
@@ -2319,7 +2319,7 @@ replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
         else if (request == PICK_PACK && pendingGame != null) { pendingPackPick = dir; addWithPack(pendingGame, pendingId, dir); }""",
     """        if (request == PICK_SPARKING_FOLDER) {
             if (!dir.isDirectory()) {
-                error("Selecciona la carpeta que contiene SPARKING o el Firmware y prod.keys.");
+                error("Selecciona la carpeta que contiene el .nup, el Firmware extraído y prod.keys.");
                 return;
             }
             // Accept either the SPARKING folder itself, its parent beside the game dump,
@@ -2369,23 +2369,23 @@ replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
     public static void importSparkingFolder(Activity a, File folder, Runnable onComplete) {
         if (a == null || folder == null || !folder.isDirectory()) return;""")
 replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
-    """            Toasts.makeText(a, "SPARKING: no se encontró prod.keys.", Toast.LENGTH_LONG).show();
+    """            Toasts.makeText(a, "No se encontró prod.keys junto al juego.", Toast.LENGTH_LONG).show();
             return;""",
-    """            Toasts.makeText(a, "SPARKING: no se encontró prod.keys.", Toast.LENGTH_LONG).show();
+    """            Toasts.makeText(a, "No se encontró prod.keys junto al juego.", Toast.LENGTH_LONG).show();
             return;""")
 replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
     """            if (android.os.Environment.isExternalStorageManager()) extractFonts(a, folder.getAbsolutePath(), null);
             else {
                 fontsState = "Waiting for file access: allow All files access for the app, and the firmware is read.";
-                askAccess(a, "La carpeta SPARKING necesita acceso a los archivos para leer el Firmware.");
+                askAccess(a, "La carpeta seleccionada necesita acceso a los archivos para leer el Firmware.");
             }
-            Toasts.makeText(a, "SPARKING: prod.keys detectado; leyendo Firmware.", Toast.LENGTH_LONG).show();""",
+            Toasts.makeText(a, "ProdKeys detectado; leyendo Firmware de esta misma carpeta.", Toast.LENGTH_LONG).show();""",
     """            if (android.os.Environment.isExternalStorageManager()) extractFonts(a, folder.getAbsolutePath(), null, onComplete);
             else {
                 fontsState = "Waiting for file access: allow All files access for the app, and the firmware is read.";
-                askAccess(a, "La carpeta SPARKING necesita acceso a los archivos para leer el Firmware.");
+                askAccess(a, "La carpeta seleccionada necesita acceso a los archivos para leer el Firmware.");
             }
-            Toasts.makeText(a, "SPARKING: prod.keys detectado; leyendo Firmware.", Toast.LENGTH_LONG).show();""")
+            Toasts.makeText(a, "ProdKeys detectado; leyendo Firmware de esta misma carpeta.", Toast.LENGTH_LONG).show();""")
 
 replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
     """    private static void extractFonts(Activity a, String source, File deleteAfter) {
@@ -2426,7 +2426,7 @@ replace_once(lib_settings,
     """    public static void importSparkingFolder(Activity a, File folder, Runnable onComplete) {
         if (a == null || folder == null || !folder.isDirectory()) return;
         if (!android.os.Environment.isExternalStorageManager()) {
-            askAccess(a, "Concede acceso a todos los archivos para leer SPARKING. Después vuelve a pulsar GAME y selecciona SPARKING otra vez.");
+            askAccess(a, "Concede acceso a todos los archivos para leer el Firmware y las ProdKeys. Después vuelve a pulsar GAME y selecciona la carpeta del juego.");
             Toasts.makeText(a, "Primero concede el acceso y vuelve a pulsar GAME.", Toast.LENGTH_LONG).show();
             return;
         }
@@ -2438,11 +2438,11 @@ replace_once(lib_settings,
     """            if (android.os.Environment.isExternalStorageManager()) extractFonts(a, folder.getAbsolutePath(), null, onComplete);
             else {
                 fontsState = "Waiting for file access: allow All files access for the app, and the firmware is read.";
-                askAccess(a, "La carpeta SPARKING necesita acceso a los archivos para leer el Firmware.");
+                askAccess(a, "La carpeta seleccionada necesita acceso a los archivos para leer el Firmware.");
             }
-            Toasts.makeText(a, "SPARKING: prod.keys detectado; leyendo Firmware.", Toast.LENGTH_LONG).show();""",
+            Toasts.makeText(a, "ProdKeys detectado; leyendo Firmware de esta misma carpeta.", Toast.LENGTH_LONG).show();""",
     """            extractFonts(a, folder.getAbsolutePath(), null, onComplete);
-            Toasts.makeText(a, "SPARKING: prod.keys detectado; leyendo Firmware.", Toast.LENGTH_LONG).show();""")
+            Toasts.makeText(a, "ProdKeys detectado; leyendo Firmware de esta misma carpeta.", Toast.LENGTH_LONG).show();""")
 replace_once(lib_settings,
     """            refreshRows();
             if (deleteAfter != null) deleteAfter.delete();
