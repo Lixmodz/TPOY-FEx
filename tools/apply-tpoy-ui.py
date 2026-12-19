@@ -2297,11 +2297,11 @@ replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
                     if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
                     else pickNup();
                 }).setNegativeButton("Cancelar", null));""",
-    """    /** GAME: select SPARKING first; keys and firmware must finish importing before the game picker opens. */
-    void addGame() {
-        pickFolder(PICK_SPARKING_FOLDER, "Primero selecciona la carpeta SPARKING (Firmware + prod.keys)");
-    }
+    """        pickFolder(PICK_SPARKING_FOLDER, "Primero selecciona la carpeta SPARKING (Firmware + prod.keys)");""")
 
+insert_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    "    @Override",
+    """    /** Open the game picker only after SPARKING imports have succeeded. */
     private void showTPOYGamePicker() {
         if (!Environment.isExternalStorageManager()) { addWithoutAccess(); return; }
         new dev.peanuts.ui.Sheet(this).setTitle("Selecciona el juego")
@@ -2310,7 +2310,9 @@ replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
                     else pickNup();
                 })
                 .setNegativeButton("Cancelar", null).show();
-    }""")
+    }
+
+""")
 
 replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
     """        if (request == PICK_GAME) gamePicked(dir);
