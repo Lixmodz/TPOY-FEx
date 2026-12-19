@@ -1325,7 +1325,7 @@ insert_once(game_activity,
                     "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"),
                     "Transparencia de controles",
                     controls.getVisibility() == View.VISIBLE ? "Ocultar controles" : "Mostrar controles",
-                    "Shader", "Resolución"};
+                    "Shader", "Resolución", "Import Save"};
             new AlertDialog.Builder(this).setTitle("TPOY-FEx")
                     .setItems(choices, (dialog, which) -> {
                         if (which == 0) {
@@ -1421,6 +1421,11 @@ insert_once(game_activity,
                                         d.dismiss();
                                         end();
                                     }).setNegativeButton("Cancelar", null).show();
+                        } else if (which == 8) {
+                            Intent saveZip = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                                    .addCategory(Intent.CATEGORY_OPENABLE)
+                                    .setType("application/zip");
+                            startActivityForResult(saveZip, 7418);
                         }
                     }).setNegativeButton("Cerrar", null).show();
         });
