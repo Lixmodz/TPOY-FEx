@@ -786,7 +786,7 @@ dialog_style.write_text("""<?xml version="1.0" encoding="utf-8"?>
 """, encoding="utf-8")
 replace_once(manifest,
     '        <activity android:name="dev.peanuts.ui.DriverActivity" android:label="GPU driver" android:exported="false" android:theme="@style/Theme.Banana" />',
-    '        <activity android:name="dev.peanuts.ui.DriverActivity" android:label="GPU driver" android:exported="false" android:theme="@style/Theme.Banana" />\\n        <activity-alias android:name="${applicationId}.DriverDialog" android:targetActivity="dev.peanuts.ui.DriverActivity" android:exported="false" android:theme="@style/TPOYDriverDialog" />')
+    '        <activity android:name="dev.peanuts.ui.DriverActivity" android:label="GPU driver" android:exported="false" android:theme="@style/Theme.Banana" />\n        <activity-alias android:name="${applicationId}.DriverDialog" android:targetActivity="dev.peanuts.ui.DriverActivity" android:exported="false" android:theme="@style/TPOYDriverDialog" />')
 replace_once(manifest, 'android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"')
 replace_once(manifest, 'android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher"')
 # Create the bubble mascot as a native vector asset (no external runtime dependency).
