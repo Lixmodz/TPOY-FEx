@@ -1154,6 +1154,7 @@ replace_line_containing(touch_controls,
     '    private static final String[] BAR = {"−", "+", "Ocultar", "Restablecer", "Cancelar", "Aceptar", "Modo", "Aspecto"};')
 
 game_activity = "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+insert_once(game_activity, "import android.content.Context;", "import android.content.Intent;\n")
 
 insert_once(game_activity,
     "    @Override protected void onResume() {",
