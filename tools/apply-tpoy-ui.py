@@ -86,7 +86,6 @@ new_home = """    private void buildHome(LinearLayout content) {
         overlayRow = null;
         android.graphics.Bitmap homeBitmap = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.sparking_bg);
         android.graphics.drawable.BitmapDrawable homeImage = new android.graphics.drawable.BitmapDrawable(getResources(), homeBitmap) {
-            private final android.graphics.Rect src = new android.graphics.Rect();
             private final android.graphics.RectF dst = new android.graphics.RectF();
             @Override public void draw(android.graphics.Canvas canvas) {
                 android.graphics.Rect bounds = getBounds();
@@ -101,37 +100,44 @@ new_home = """    private void buildHome(LinearLayout content) {
                 canvas.drawBitmap(homeBitmap, null, dst, getPaint());
             }
         };
-        android.graphics.drawable.ColorDrawable homeShade = new android.graphics.drawable.ColorDrawable(0x55000812);
+        android.graphics.drawable.ColorDrawable homeShade = new android.graphics.drawable.ColorDrawable(0x44000812);
         content.setBackground(new android.graphics.drawable.LayerDrawable(
                 new android.graphics.drawable.Drawable[] {homeImage, homeShade}));
-        content.setPadding(dp(18), dp(26), dp(18), dp(24));
+        content.setPadding(dp(22), dp(10), dp(22), dp(12));
+
         android.widget.ImageView brand = new android.widget.ImageView(this);
         brand.setImageResource(R.drawable.dragon_ball_sparking_zero);
         brand.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         brand.setAdjustViewBounds(true);
         LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(170));
-        brandLp.bottomMargin = dp(18);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(112));
+        brandLp.bottomMargin = dp(12);
         content.addView(brand, brandLp);
+
         Ondevice.attach(this, content, content.getChildCount());
 
-        homeAction(content, "🔑   ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
-        homeAction(content, "⚙️   Driver", () -> dev.peanuts.ui.DriverActivity.open(this));
-        homeAction(content, "🎮   Game", this::addGame);
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER);
+        content.addView(actions, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(94)));
 
+        homeAction(actions, "⚙️  DRIVER", () -> dev.peanuts.ui.DriverActivity.open(this));
 
         tpoyPlayButton = new Button(this);
-        tpoyPlayButton.setText("JUGAR");
+        tpoyPlayButton.setText("⚡  JUGAR");
         tpoyPlayButton.setAllCaps(false);
-        tpoyPlayButton.setTextSize(23);
+        tpoyPlayButton.setTextSize(20);
         tpoyPlayButton.setTypeface(null, android.graphics.Typeface.BOLD);
         tpoyPlayButton.setTextColor(0xFFFFE7A0);
         tpoyPlayButton.setShadowLayer(dp(8), 0, 0, 0xFFFFB300);
         tpoyPlayButton.setOnClickListener(v -> dev.peanuts.ui.Library.playLatestReady(this));
         styleTPOYHomeButton(tpoyPlayButton, true);
-        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(76));
-        playLp.topMargin = dp(34);
-        content.addView(tpoyPlayButton, playLp);
+        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(0, dp(78), 1f);
+        playLp.setMargins(dp(8), 0, dp(8), 0);
+        actions.addView(tpoyPlayButton, playLp);
+        homeAction(actions, "🎮  GAME", this::addGame);
+
         refreshTpoyPlayButton();
         dev.peanuts.ui.Library.setTPOYBuildReadyListener(() -> runOnUiThread(this::refreshTpoyPlayButton));
 
@@ -139,6 +145,10 @@ new_home = """    private void buildHome(LinearLayout content) {
         gameBox.setOrientation(LinearLayout.VERTICAL);
         gameBox.setVisibility(View.GONE);
         content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
+        engineGameBox = new LinearLayout(this);
+        engineGameBox.setOrientation(LinearLayout.VERTICAL);
+        engineGameBox.setVisibility(View.GONE);
+        content.addView(engineGameBox, new LinearLayout.LayoutParams(0, 0));
         refresh();
     }"""
 replace_once(main, old_home, new_home)
@@ -682,13 +692,13 @@ insert_once(main,
         button.setText(label);
         button.setAllCaps(false);
         button.setTextColor(0xFFF4F8FF);
-        button.setTextSize(19);
+        button.setTextSize(17);
         button.setTypeface(null, android.graphics.Typeface.BOLD);
         button.setShadowLayer(dp(5), 0, 0, 0xFF00D9FF);
         styleTPOYHomeButton(button, false);
         button.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(74));
-        lp.topMargin = dp(18);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(78), 1f);
+        lp.setMargins(dp(8), 0, dp(8), 0);
         content.addView(button, lp);
     }
 
@@ -2014,9 +2024,9 @@ insert_once(main,
         mods.setBackground(bg);
         mods.setElevation(dp(8));
         mods.setOnClickListener(v -> openTPOYMods());
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(112), dp(50),
-                Gravity.BOTTOM | Gravity.START);
-        lp.setMargins(dp(18), 0, 0, dp(24));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(150), dp(50),
+                Gravity.BOTTOM | Gravity.END);
+        lp.setMargins(0, 0, dp(18), dp(24));
         frame.addView(mods, lp);
     }
 
