@@ -531,7 +531,7 @@ replace_once(driver_activity,
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.BLACK));
             int density = getResources().getDisplayMetrics().densityDpi;
             int width = Math.min(Math.round(360f * density / 160f), getResources().getDisplayMetrics().widthPixels - Math.round(32f * density / 160f));
-            int height = Math.min(Math.round(640f * density / 160f), Math.round(getResources().getDisplayMetrics().heightPixels * 0.78f));
+            int height = Math.min(Math.round(560f * density / 160f), Math.round(getResources().getDisplayMetrics().heightPixels * 0.68f));
             window.setLayout(Math.max(240, width), Math.max(320, height));
         }
         content = PUi.page(this, frame, 760);""")
