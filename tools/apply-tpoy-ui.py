@@ -510,7 +510,7 @@ replace_once(driver_activity,
                 if (!f && gameTitleId != null) { setResult(RESULT_OK); finish(); return; }
                 installFinished();
             });""")
-// TPOY-FEx: the in-game Shader entry uses a compact floating driver manager.
+# TPOY-FEx: the in-game Shader entry uses a compact floating driver manager.
 replace_once(driver_activity,
     """    public static void openForGame(Activity a, String titleId, String gameName) {
         Intent intent = new Intent(a, DriverActivity.class).putExtra("title_id", titleId).putExtra("game_name", gameName);
