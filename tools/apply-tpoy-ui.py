@@ -2300,7 +2300,7 @@ replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
     """        pickFolder(PICK_SPARKING_FOLDER, "Primero selecciona la carpeta SPARKING (Firmware + prod.keys)");""")
 
 insert_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
-    "    @Override",
+    "    /**\n     * Add game without All files access:",
     """    /** Open the game picker only after SPARKING imports have succeeded. */
     private void showTPOYGamePicker() {
         if (!Environment.isExternalStorageManager()) { addWithoutAccess(); return; }
