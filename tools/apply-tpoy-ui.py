@@ -2408,3 +2408,50 @@ replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
                     + "\\n" + KEYS_FIRMWARE_GUIDANCE; fontsLanded(a); });""",
     """            UI.post(() -> { fontsState = r == 0 ? null : "Firmware not added: " + err
                     + "\\n" + KEYS_FIRMWARE_GUIDANCE; fontsLanded(a); if (onComplete != null) onComplete.run(); });""")
+
+
+# TPOY-FEx: fail closed. GAME advances only after the importer confirms a successful
+# prod.keys load AND a successful firmware read. Permission must be granted first.
+replace_once(lib_settings,
+    """    public static void importSparkingFolder(Activity a, File folder, Runnable onComplete) {
+        if (a == null || folder == null || !folder.isDirectory()) return;""",
+    """    public static void importSparkingFolder(Activity a, File folder, Runnable onComplete) {
+        if (a == null || folder == null || !folder.isDirectory()) return;
+        if (!android.os.Environment.isExternalStorageManager()) {
+            askAccess(a, "Concede acceso a todos los archivos para leer SPARKING. Después vuelve a pulsar GAME y selecciona SPARKING otra vez.");
+            Toasts.makeText(a, "Primero concede el acceso y vuelve a pulsar GAME.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!ImporterPort.get().available()) {
+            Toasts.makeText(a, "No se puede continuar: el importador de Firmware no está disponible.", Toast.LENGTH_LONG).show();
+            return;
+        }""")
+replace_once(lib_settings,
+    """            if (android.os.Environment.isExternalStorageManager()) extractFonts(a, folder.getAbsolutePath(), null, onComplete);
+            else {
+                fontsState = "Waiting for file access: allow All files access for the app, and the firmware is read.";
+                askAccess(a, "La carpeta SPARKING necesita acceso a los archivos para leer el Firmware.");
+            }
+            Toasts.makeText(a, "SPARKING: prod.keys detectado; leyendo Firmware.", Toast.LENGTH_LONG).show();""",
+    """            extractFonts(a, folder.getAbsolutePath(), null, onComplete);
+            Toasts.makeText(a, "SPARKING: prod.keys detectado; leyendo Firmware.", Toast.LENGTH_LONG).show();""")
+replace_once(lib_settings,
+    """            refreshRows();
+            if (deleteAfter != null) deleteAfter.delete();
+            if (onComplete != null) onComplete.run();
+            return;
+        }
+        fontsState = "Reading the firmware…";""",
+    """            refreshRows();
+            if (deleteAfter != null) deleteAfter.delete();
+            return;
+        }
+        fontsState = "Reading the firmware…";""")
+replace_once(lib_settings,
+    """                UI.post(() -> { fontsState = "Firmware not added: add your prod.keys first (Keys, above). The firmware is read then; choose it again if it is not."; fontsLanded(a); if (onComplete != null) onComplete.run(); });""",
+    """                UI.post(() -> { fontsState = "Firmware not added: add your prod.keys first (Keys, above). The firmware is read then; choose it again if it is not."; fontsLanded(a); });""")
+replace_once(lib_settings,
+    """            UI.post(() -> { fontsState = r == 0 ? null : "Firmware not added: " + err
+                    + "\\n" + KEYS_FIRMWARE_GUIDANCE; fontsLanded(a); if (onComplete != null) onComplete.run(); });""",
+    """            UI.post(() -> { fontsState = r == 0 ? null : "Firmware not added: " + err
+                    + "\\n" + KEYS_FIRMWARE_GUIDANCE; fontsLanded(a); if (r == 0 && onComplete != null) onComplete.run(); });""")
