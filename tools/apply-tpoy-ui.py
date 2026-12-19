@@ -2191,3 +2191,95 @@ replace_once("android/app/src/main/java/dev/nxnative/android/Prefs.java",
 replace_once("android/app/src/main/java/dev/nxnative/android/GameActivity.java",
     'Native.note("nxnative " + BuildConfig.VERSION_NAME + " (" + BuildConfig.NX_COMMIT + "), host "',
     'Native.note("DRAGON BALL Sparking! ZERO (" + BuildConfig.NX_COMMIT + "), host "')
+
+# TPOY-FEx: Game detects the sibling SPARKING folder and imports its prod.keys + firmware.
+replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    '        homeAction(content, "📁   Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));',
+    '        // TPOY-FEx: Firmware is detected automatically inside the SPARKING folder selected beside the game.')
+
+insert_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    "    private static void copyKeys(Activity a, Uri u) {",
+    """    /** TPOY-FEx: import the user's own prod.keys and firmware from the SPARKING folder beside the selected game. */
+    public static void importSparkingFolder(Activity a, File folder) {
+        if (a == null || folder == null || !folder.isDirectory()) return;
+        File keys = new File(folder, "prod.keys");
+        if (!keys.isFile()) {
+            File[] children = folder.listFiles();
+            if (children != null) for (File child : children) {
+                if (child.isDirectory() && child.getName().equalsIgnoreCase("keys")) {
+                    File nested = new File(child, "prod.keys");
+                    if (nested.isFile()) { keys = nested; break; }
+                }
+            }
+        }
+        if (!keys.isFile()) {
+            Toasts.makeText(a, "SPARKING: no se encontró prod.keys.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        File selectedKeys = keys;
+        copyKeys(a, Uri.fromFile(selectedKeys), () -> {
+            PeanutsPrefs.firmwareDir(a, folder.getAbsolutePath());
+            if (android.os.Environment.isExternalStorageManager()) extractFonts(a, folder.getAbsolutePath(), null);
+            else {
+                fontsState = "Waiting for file access: allow All files access for the app, and the firmware is read.";
+                askAccess(a, "La carpeta SPARKING necesita acceso a los archivos para leer el Firmware.");
+            }
+            Toasts.makeText(a, "SPARKING: prod.keys detectado; leyendo Firmware.", Toast.LENGTH_LONG).show();
+        });
+    }
+
+""")
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    "    private static void copyKeys(Activity a, Uri u) {",
+    "    private static void copyKeys(Activity a, Uri u) { copyKeys(a, u, null); }\n\n    private static void copyKeys(Activity a, Uri u, Runnable onSuccess) {")
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    """                    keysLanded(a);
+                });
+                return;
+            }
+            int r = imp.keys(tmp.getPath());""",
+    """                    keysLanded(a);
+                    if (onSuccess != null) onSuccess.run();
+                });
+                return;
+            }
+            int r = imp.keys(tmp.getPath());""")
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    """                Toasts.makeText(a, "Keys loaded", Toast.LENGTH_LONG).show();
+                keysLanded(a);
+            });
+        }, "peanuts-keys").start();""",
+    """                Toasts.makeText(a, "Keys loaded", Toast.LENGTH_LONG).show();
+                keysLanded(a);
+                if (onSuccess != null) onSuccess.run();
+            });
+        }, "peanuts-keys").start();""")
+
+# Locate SPARKING beside a selected .nup; keep normal game addition intact.
+insert_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    "    /** A single .nup (NUP.md): its name and access checked here, the rest as every game (addAll) */",
+    """    private void detectTPOYSparking(File game) {
+        if (game == null || game.getParentFile() == null) return;
+        File parent = game.getParentFile();
+        File sparking = new File(parent, "SPARKING");
+        if (!sparking.isDirectory()) {
+            File[] children = parent.listFiles();
+            if (children != null) for (File child : children)
+                if (child.isDirectory() && child.getName().equalsIgnoreCase("SPARKING")) { sparking = child; break; }
+        }
+        if (sparking.isDirectory()) dev.peanuts.ui.LibrarySettings.importSparkingFolder(this, sparking);
+    }
+
+""")
+replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    """        if (!Nup.picked(nup) && !nup.canRead()) { error(nup + " cannot be read. Check that All files access is on."); return; }
+        addAll(List.of(nup), true);""",
+    """        if (!Nup.picked(nup) && !nup.canRead()) { error(nup + " cannot be read. Check that All files access is on."); return; }
+        detectTPOYSparking(nup);
+        addAll(List.of(nup), true);""")
+replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    """                if (relinkFor != null) { Game g = relinkFor; relinkFor = null; relinkTo(g, ff); return; }
+                addAll(List.of(ff), true);""",
+    """                if (relinkFor != null) { Game g = relinkFor; relinkFor = null; relinkTo(g, ff); return; }
+                detectTPOYSparking(ff);
+                addAll(List.of(ff), true);""")
