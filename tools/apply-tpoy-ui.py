@@ -2191,3 +2191,87 @@ replace_once("android/app/src/main/java/dev/nxnative/android/Prefs.java",
 replace_once("android/app/src/main/java/dev/nxnative/android/GameActivity.java",
     'Native.note("nxnative " + BuildConfig.VERSION_NAME + " (" + BuildConfig.NX_COMMIT + "), host "',
     'Native.note("DRAGON BALL Sparking! ZERO (" + BuildConfig.NX_COMMIT + "), host "')
+
+
+# TPOY-FEx: remove the Peanuts/Banana and theme/layout preview XML resources requested
+# for this launcher. Replace the few runtime references with the launcher's own PNG,
+# and hide the theme/layout pickers whose preview artwork is being removed.
+def tpoy_replace_resource_reference(path: str, old: str, new: str) -> None:
+    p = ROOT / path
+    s = p.read_text(encoding="utf-8")
+    count = s.count(old)
+    if count < 1:
+        raise SystemExit(f"Expected resource reference in {path}: {old!r}")
+    p.write_text(s.replace(old, new), encoding="utf-8")
+
+for rel in (
+    "android/app/src/main/res/drawable/ic_banana.xml",
+    "android/app/src/main/res/drawable/ic_banana_happy.xml",
+    "android/app/src/main/res/drawable/ic_banana_happy_mono.xml",
+    "android/app/src/main/res/drawable/ic_banana_mono.xml",
+    "android/app/src/peanuts/res/drawable/ic_banana.xml",
+    "android/app/src/peanuts/res/drawable/ic_banana_happy.xml",
+    "android/app/src/peanuts/res/drawable/ic_banana_happy_mono.xml",
+    "android/app/src/peanuts/res/drawable/ic_banana_mono.xml",
+    "android/app/src/peanuts/res/drawable/pil_layout_bottom.xml",
+    "android/app/src/peanuts/res/drawable/pil_layout_right.xml",
+    "android/app/src/peanuts/res/drawable/pil_layout_two.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_aurora.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_black.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_contours.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_custom.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_frost.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_gameart.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_glass.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_horizon.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_iridescent.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_mono.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_paper.xml",
+    "android/app/src/peanuts/res/drawable/pn_icon_winter.xml",
+):
+    p = ROOT / rel
+    if p.exists():
+        p.unlink()
+
+for rel in (
+    "android/app/src/main/java/dev/peanuts/ui/PUi.java",
+    "android/app/src/main/java/dev/nxnative/android/Ui.java",
+    "android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+):
+    tpoy_replace_resource_reference(rel, "R.drawable.ic_banana_happy", "R.drawable.dragon_ball_sparking_zero")
+
+tpoy_replace_resource_reference(
+    "android/app/src/main/java/dev/nxnative/android/BananaBackgroundView.java",
+    "R.drawable.ic_banana", "R.drawable.dragon_ball_sparking_zero")
+tpoy_replace_resource_reference(
+    "android/app/src/main/java/dev/peanuts/ui/ThemePage.java",
+    "R.drawable.ic_banana", "R.drawable.dragon_ball_sparking_zero")
+
+for rel in (
+    "android/app/src/main/res/drawable/ic_launcher_foreground.xml",
+    "android/app/src/main/res/drawable/ic_launcher_monochrome.xml",
+    "android/app/src/peanuts/res/drawable/ic_launcher_foreground.xml",
+    "android/app/src/peanuts/res/drawable/ic_launcher_monochrome.xml",
+):
+    p = ROOT / rel
+    if p.exists():
+        s = p.read_text(encoding="utf-8")
+        s = s.replace("@drawable/ic_banana_happy_mono", "@drawable/dragon_ball_sparking_zero")
+        s = s.replace("@drawable/ic_banana_happy", "@drawable/dragon_ball_sparking_zero")
+        p.write_text(s, encoding="utf-8")
+
+# Only Classic remains selectable; all themed marks depended on the removed pn_icon_*.xml.
+tpoy_replace_resource_reference(
+    "android/app/src/main/java/dev/peanuts/ui/Themes.java",
+    "public static final String[] ALL = {CLASSIC, BLACK, AURORA, CONTOURS, HORIZON, PAPER, MONO, FROST, IRIDESCENT, GLASS, GAMEART, CUSTOM};",
+    "public static final String[] ALL = {CLASSIC};")
+tpoy_replace_resource_reference(
+    "android/app/src/main/java/dev/peanuts/ui/Themes.java",
+    "static final String[] LIMITED = {WINTER};",
+    "static final String[] LIMITED = {};")
+
+# Remove the first-run layout-preview question; its three pil_layout_*.xml previews are gone.
+tpoy_replace_resource_reference(
+    "android/app/src/main/java/dev/peanuts/ui/Library.java",
+    "        box.post(() -> LayoutChoice.offer(a));   // how the in-game menus look, asked at the app's start until it is picked (twice at most)\n",
+    "")
