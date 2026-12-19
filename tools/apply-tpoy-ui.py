@@ -2318,11 +2318,18 @@ replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
     """        if (request == PICK_GAME) gamePicked(dir);
         else if (request == PICK_PACK && pendingGame != null) { pendingPackPick = dir; addWithPack(pendingGame, pendingId, dir); }""",
     """        if (request == PICK_SPARKING_FOLDER) {
-            if (!dir.isDirectory() || !dir.getName().equalsIgnoreCase("SPARKING")) {
-                error("Selecciona la carpeta SPARKING que contiene Firmware y prod.keys.");
+            if (!dir.isDirectory()) {
+                error("Selecciona la carpeta que contiene SPARKING o el Firmware y prod.keys.");
                 return;
             }
-            dev.peanuts.ui.LibrarySettings.importSparkingFolder(this, dir, () -> showTPOYGamePicker());
+            // Accept either the SPARKING folder itself, its parent beside the game dump,
+            // or a folder with extracted firmware and prod.keys beside the .nup.
+            File sparking = dir;
+            if (!dir.getName().equalsIgnoreCase("SPARKING")) {
+                File nested = new File(dir, "SPARKING");
+                if (nested.isDirectory()) sparking = nested;
+            }
+            dev.peanuts.ui.LibrarySettings.importSparkingFolder(this, sparking, () -> showTPOYGamePicker());
         }
         else if (request == PICK_GAME) gamePicked(dir);
         else if (request == PICK_PACK && pendingGame != null) { pendingPackPick = dir; addWithPack(pendingGame, pendingId, dir); }""")
