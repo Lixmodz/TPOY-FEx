@@ -117,7 +117,6 @@ new_home = """    private void buildHome(LinearLayout content) {
 
         homeAction(content, "🔑   ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
         homeAction(content, "⚙️   Driver", () -> dev.peanuts.ui.DriverActivity.open(this));
-        homeAction(content, "📁   Firmware", () -> dev.peanuts.ui.LibrarySettings.pickFirmware(this));
         homeAction(content, "🎮   Game", this::addGame);
 
 
@@ -341,7 +340,8 @@ replace_once(library,
     "            pushBuild();\n        }\n    }; }",
     """            if (ok) {
                 saveTPOYReady(a, b.titleId);
-                // TPOY-FEx: wait for the user to tap Jugar; do not auto-launch.
+                // TPOY-FEx: queue the exact game; the library scan launches it once it is READY.
+                queueTPOYAutoLaunch(a, b.titleId);
                 if (tpoyBuildReadyListener != null) tpoyBuildReadyListener.run();
             }
             pushBuild();
@@ -1257,7 +1257,8 @@ insert_once(game_activity,
             String[] choices = {"Modo de consola", "Pantalla", "Modificar controles",
                     "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"),
                     "Transparencia de controles",
-                    controls.getVisibility() == View.VISIBLE ? "Ocultar controles" : "Mostrar controles"};
+                    controls.getVisibility() == View.VISIBLE ? "Ocultar controles" : "Mostrar controles",
+                    "Shader"};
             new AlertDialog.Builder(this).setTitle("TPOY-FEx")
                     .setItems(choices, (dialog, which) -> {
                         if (which == 0) {
@@ -1335,6 +1336,8 @@ insert_once(game_activity,
                             boolean show = controls.getVisibility() != View.VISIBLE;
                             controls.setVisibility(show ? View.VISIBLE : View.GONE);
                             tpoyPrefs.edit().putBoolean("tpoy_controls_visible", show).apply();
+                        } else if (which == 6) {
+                            dev.peanuts.ui.DriverActivity.openForGame(this, titleId(), getIntent().getStringExtra("name"));
                         }
                     }).setNegativeButton("Cerrar", null).show();
         });
