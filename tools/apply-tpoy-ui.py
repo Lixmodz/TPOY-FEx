@@ -7,8 +7,8 @@ REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "engine" / "peanuts-native"
 brand_asset = REPO / "assets" / "dragon_ball_sparking_zero.png"
 brand_target = ROOT / "android/app/src/main/res/drawable-nodpi/dragon_ball_sparking_zero.png"
-background_asset = REPO / "assets" / "tpoy_home_background.png"
-background_target = ROOT / "android/app/src/main/res/drawable-nodpi/tpoy_home_background.png"
+background_asset = REPO / "assets" / "sparking_bg.png"
+background_target = ROOT / "android/app/src/main/res/drawable-nodpi/sparking_bg.png"
 loading_video_asset = REPO / "assets" / "tpoy_loading_background.mp4"
 loading_video_target = ROOT / "android/app/src/main/res/raw/tpoy_loading_background.mp4"
 if not brand_asset.is_file():
@@ -84,7 +84,7 @@ old_home = """    private void buildHome(LinearLayout content) {
     }"""
 new_home = """    private void buildHome(LinearLayout content) {
         overlayRow = null;
-        android.graphics.Bitmap homeBitmap = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.tpoy_home_background);
+        android.graphics.Bitmap homeBitmap = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.sparking_bg);
         android.graphics.drawable.BitmapDrawable homeImage = new android.graphics.drawable.BitmapDrawable(getResources(), homeBitmap) {
             private final android.graphics.Rect src = new android.graphics.Rect();
             private final android.graphics.RectF dst = new android.graphics.RectF();
@@ -1896,6 +1896,13 @@ replace_once(main,
 import re
 manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
 manifest_text = manifest.read_text(encoding="utf-8")
+# TPOY-FEx: force every declared app Activity to landscape, including Driver, Graphics and Mods.
+def lock_activity_landscape(match):
+    tag = match.group(0)
+    if "android:screenOrientation=" in tag:
+        return re.sub(r'android:screenOrientation="[^"]+"', 'android:screenOrientation="landscape"', tag)
+    return tag[:-1] + ' android:screenOrientation="landscape">';
+manifest_text = re.sub(r"<activity\\b[^>]*>", lock_activity_landscape, manifest_text, flags=re.DOTALL)
 manifest_text = re.sub(r'(android:(?:roundIcon|icon)=")[^"]+"',
                        r'\1@android:drawable/sym_def_app_icon"', manifest_text)
 manifest.write_text(manifest_text, encoding="utf-8")
