@@ -2282,3 +2282,25 @@ tpoy_replace_resource_reference(
     "android/app/src/ondevice/java/dev/nxnative/android/PackService.java",
     "R.drawable.ic_banana_mono",
     "R.drawable.dragon_ball_sparking_zero")
+
+
+# TPOY-FEx: remove the inherited Peanuts launcher PNGs from every mipmap density.
+# The app icon now uses the custom DRAGON BALL Sparking! ZERO PNG in drawable-nodpi.
+import re as _tpoy_re
+for _mipmap in (ROOT / "android/app/src").glob("*/res/mipmap-*"):
+    if not _mipmap.is_dir():
+        continue
+    for _icon in ("ic_launcher.png", "ic_launcher_round.png",
+                  "ic_launcher.webp", "ic_launcher_round.webp",
+                  "ic_launcher.xml", "ic_launcher_round.xml"):
+        _candidate = _mipmap / _icon
+        if _candidate.exists():
+            _candidate.unlink()
+
+_tpoy_manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
+_tpoy_manifest_text = _tpoy_manifest.read_text(encoding="utf-8")
+_tpoy_manifest_text = _tpoy_re.sub(
+    r'(android:(?:roundIcon|icon)=")[^"]+"',
+    r'\\1@drawable/dragon_ball_sparking_zero"',
+    _tpoy_manifest_text)
+_tpoy_manifest.write_text(_tpoy_manifest_text, encoding="utf-8")
