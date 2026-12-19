@@ -517,6 +517,11 @@ replace_once(driver_activity,
         a.startActivityForResult(intent, REQUEST_GAME);
     }""",
     """    public static void openForGame(Activity a, String titleId, String gameName) {
+        Intent intent = new Intent(a, DriverActivity.class).putExtra("title_id", titleId).putExtra("game_name", gameName);
+        a.startActivityForResult(intent, REQUEST_GAME);
+    }
+
+    public static void openForGameDialog(Activity a, String titleId, String gameName) {
         Intent intent = new Intent();
         intent.setClassName(a, a.getPackageName() + ".DriverDialog");
         intent.putExtra("title_id", titleId).putExtra("game_name", gameName).putExtra("tpoy_compact_dialog", true);
@@ -1404,7 +1409,7 @@ insert_once(game_activity,
                             controls.setVisibility(show ? View.VISIBLE : View.GONE);
                             tpoyPrefs.edit().putBoolean("tpoy_controls_visible", show).apply();
                         } else if (which == 6) {
-                            dev.peanuts.ui.DriverActivity.openForGame(this, titleId(), getIntent().getStringExtra("name"));
+                            dev.peanuts.ui.DriverActivity.openForGameDialog(this, titleId(), getIntent().getStringExtra("name"));
                         } else if (which == 7) {
                             String[] scales = {"1x", "0.75x"};
                             int selectedScale = dev.nxnative.android.ResScale.quarters(this, titleId()) == 3 ? 1 : 0;
