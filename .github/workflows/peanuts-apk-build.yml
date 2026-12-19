@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - shader-driver-dialog
 
 permissions:
   contents: read
