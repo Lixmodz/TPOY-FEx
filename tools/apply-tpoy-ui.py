@@ -2494,8 +2494,10 @@ game_source = game_source.replace(old_choices, new_choices, 1)
 old_live_mode = """                                        // 540p = handheld 720p × native 0.75 render scale (960×540 at 16:9).
                                         ScreenMode.set(this, titleId(), selected == 0 ? 0 : 1);
                                         ResScale.set(this, titleId(), selected == 2 ? 3 : 4);
-                                        // Apply this mode on the next game launch; keep the current session running.
-                                        d.dismiss();"""
+                                        getSharedPreferences("launcher", MODE_PRIVATE | MODE_MULTI_PROCESS)
+                                                .edit().putBoolean("tpoy_restart_after_shader", true).commit();
+                                        d.dismiss();
+                                        end();"""
 new_live_mode = """                                        // Peanuts Native live host API: scale 0/1/2, operation mode 0 handheld / 1 console.
                                         // Sparking! ZERO still needs on-device verification that it reacts to these SDK notifications.
                                         int liveScale = selected == 0 ? 1 : selected == 1 ? 0 : 2;
