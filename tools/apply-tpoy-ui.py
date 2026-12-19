@@ -145,10 +145,6 @@ new_home = """    private void buildHome(LinearLayout content) {
         gameBox.setOrientation(LinearLayout.VERTICAL);
         gameBox.setVisibility(View.GONE);
         content.addView(gameBox, new LinearLayout.LayoutParams(0, 0));
-        engineGameBox = new LinearLayout(this);
-        engineGameBox.setOrientation(LinearLayout.VERTICAL);
-        engineGameBox.setVisibility(View.GONE);
-        content.addView(engineGameBox, new LinearLayout.LayoutParams(0, 0));
         refresh();
     }"""
 replace_once(main, old_home, new_home)
