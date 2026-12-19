@@ -1919,10 +1919,12 @@ manifest.write_text(manifest_text, encoding="utf-8")
 
 # TPOY-FEx: selecting the extracted firmware folder also discovers prod.keys inside it.
 # The key file is copied through the existing validator; its contents are never logged.
-replace_once(main,
-    """        homeAction(content, "🔑   ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
-""",
-    "")
+# The landscape home layout no longer has the legacy standalone ProdKey row.
+# Keep this cleanup optional so the patch also works when that row is already absent.
+legacy_prodkey_row = """        homeAction(content, "🔑   ProdKey", () -> dev.peanuts.ui.LibrarySettings.pickKeys(this));
+"""
+if legacy_prodkey_row in main:
+    main = main.replace(legacy_prodkey_row, "", 1)
 replace_once(lib_settings,
     """        card.addView(keysRow.view);
 """,
