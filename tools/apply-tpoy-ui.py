@@ -1277,7 +1277,7 @@ insert_once(game_activity,
                     "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"),
                     "Transparencia de controles",
                     controls.getVisibility() == View.VISIBLE ? "Ocultar controles" : "Mostrar controles",
-                    "Shader"};
+                    "Shader", "Resolución"};
             new AlertDialog.Builder(this).setTitle("TPOY-FEx")
                     .setItems(choices, (dialog, which) -> {
                         if (which == 0) {
@@ -1357,6 +1357,17 @@ insert_once(game_activity,
                             tpoyPrefs.edit().putBoolean("tpoy_controls_visible", show).apply();
                         } else if (which == 6) {
                             dev.peanuts.ui.DriverActivity.openForGame(this, titleId(), getIntent().getStringExtra("name"));
+                        } else if (which == 7) {
+                            String[] scales = {"1x", "0.75x"};
+                            int selectedScale = dev.nxnative.android.ResScale.quarters(this, titleId()) == 3 ? 1 : 0;
+                            new dev.peanuts.ui.Sheet(this).setTitle("Resolución")
+                                    .setSingleChoiceItems(scales, selectedScale, (d, selected) -> {
+                                        dev.nxnative.android.ResScale.set(this, titleId(), selected == 0 ? 4 : 3);
+                                        getSharedPreferences("launcher", MODE_PRIVATE | MODE_MULTI_PROCESS)
+                                                .edit().putBoolean("tpoy_restart_after_shader", true).commit();
+                                        d.dismiss();
+                                        end();
+                                    }).setNegativeButton("Cancelar", null).show();
                         }
                     }).setNegativeButton("Cerrar", null).show();
         });
