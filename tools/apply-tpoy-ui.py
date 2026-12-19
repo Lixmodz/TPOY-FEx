@@ -2471,3 +2471,62 @@ if save_text.count(old_restore_end) != 1:
     raise SystemExit("Expected exactly one end of restore confirmation method; refusing unsafe patch.")
 save_text = save_text.replace(old_restore_end, new_restore_end, 1)
 save_ui.write_text(save_text, encoding="utf-8")
+
+
+# TPOY-FEx: use Peanuts Native's live graphics-scale API for 1080p/720p/540p.
+# Remove only the separate Resolution menu entry; leave the 1x/0.75x implementation untouched.
+game_activity = ROOT / "android/app/src/main/java/dev/nxnative/android/GameActivity.java"
+game_source = game_activity.read_text(encoding="utf-8")
+old_choices = """            String[] choices = {"Modo de consola", "Pantalla", "Modificar controles",
+                    "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"),
+                    "Transparencia de controles",
+                    controls.getVisibility() == View.VISIBLE ? "Ocultar controles" : "Mostrar controles",
+                    "Shader", "Resolución", "Import Save"};"""
+new_choices = """            String[] choices = {"Modo de consola", "Pantalla", "Modificar controles",
+                    "Overlay FPS: " + (tpoyPrefs.getBoolean("tpoy_runtime_fps", true) ? "Ocultar" : "Mostrar"),
+                    "Transparencia de controles",
+                    controls.getVisibility() == View.VISIBLE ? "Ocultar controles" : "Mostrar controles",
+                    "Shader", "Import Save"};"""
+if game_source.count(old_choices) != 1:
+    raise SystemExit("Expected exactly one TPOY T-menu list before removing Resolution.")
+game_source = game_source.replace(old_choices, new_choices, 1)
+
+old_live_mode = """                                        // 540p = handheld 720p × native 0.75 render scale (960×540 at 16:9).
+                                        ScreenMode.set(this, titleId(), selected == 0 ? 0 : 1);
+                                        ResScale.set(this, titleId(), selected == 2 ? 3 : 4);
+                                        // Apply this mode on the next game launch; keep the current session running.
+                                        d.dismiss();"""
+new_live_mode = """                                        // Peanuts Native live host API: scale 0/1/2, operation mode 0 handheld / 1 console.
+                                        // Sparking! ZERO still needs on-device verification that it reacts to these SDK notifications.
+                                        int liveScale = selected == 0 ? 1 : selected == 1 ? 0 : 2;
+                                        int liveMode = selected == 0 ? 1 : 0;
+                                        if (!Native.graphicsModeSet(liveScale, liveMode)) {
+                                            Toast.makeText(this, "El motor no pudo aplicar el cambio en esta sesión.", Toast.LENGTH_LONG).show();
+                                            return;
+                                        }
+                                        // Persist the equivalent startup preferences as a fallback for the next launch.
+                                        ScreenMode.set(this, titleId(), selected == 0 ? 0 : 1);
+                                        ResScale.set(this, titleId(), selected == 2 ? 3 : 4);
+                                        d.dismiss();
+                                        Toast.makeText(this, selected == 0 ? "Modo 1080p enviado al motor" : selected == 1 ? "Modo 720p enviado al motor" : "Modo 540p enviado al motor", Toast.LENGTH_SHORT).show();"""
+if game_source.count(old_live_mode) != 1:
+    raise SystemExit("Expected exactly one current 1080p/720p/540p mode block.")
+game_source = game_source.replace(old_live_mode, new_live_mode, 1)
+
+old_resolution_branch = """                        } else if (which == 7) {
+                            String[] scales = {"1x", "0.75x"};
+                            int selectedScale = dev.nxnative.android.ResScale.quarters(this, titleId()) == 3 ? 1 : 0;
+                            new dev.peanuts.ui.Sheet(this).setTitle("Resolución")
+                                    .setSingleChoiceItems(scales, selectedScale, (d, selected) -> {
+                                        dev.nxnative.android.ResScale.set(this, titleId(), selected == 0 ? 4 : 3);
+                                        getSharedPreferences("launcher", MODE_PRIVATE | MODE_MULTI_PROCESS)
+                                                .edit().putBoolean("tpoy_restart_after_shader", true).commit();
+                                        d.dismiss();
+                                        end();
+                                    }).setNegativeButton("Cancelar", null).show();
+                        } else if (which == 8) {"""
+new_resolution_branch = """                        } else if (which == 7) {"""
+if game_source.count(old_resolution_branch) != 1:
+    raise SystemExit("Expected exactly one separate Resolution menu branch before removing it.")
+game_source = game_source.replace(old_resolution_branch, new_resolution_branch, 1)
+game_activity.write_text(game_source, encoding="utf-8")
