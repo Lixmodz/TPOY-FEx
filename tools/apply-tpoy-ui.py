@@ -782,7 +782,7 @@ dialog_style.write_text("""<?xml version="1.0" encoding="utf-8"?>
     <style name="TPOYDriverDialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
         <item name="android:colorAccent">#FFFFD54F</item>
         <item name="android:windowBackground">#FF000000</item>
-        <item name="android:windowDimAmount">0.72</item>
+        <item name="android:backgroundDimAmount">0.72</item>
         <item name="android:windowCloseOnTouchOutside">true</item>
         <item name="android:windowMinWidthMajor">88%</item>
         <item name="android:windowMinWidthMinor">88%</item>
