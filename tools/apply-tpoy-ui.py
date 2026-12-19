@@ -1285,14 +1285,19 @@ insert_once(game_activity,
                                 Toast.makeText(this, "Este juego fija el modo de consola desde su perfil.", Toast.LENGTH_LONG).show();
                                 return;
                             }
-                            String[] modes = {"Acoplado: hasta 1080p", "Portátil: hasta 720p, menor carga gráfica"};
+                            String[] modes = {"Acoplado: hasta 1080p", "Portátil: hasta 720p, menor carga gráfica", "540p: menor carga gráfica"};
+                            int currentMode = ScreenMode.mode(this, titleId());
+                            int currentScale = ResScale.quarters(this, titleId());
+                            int selectedMode = currentMode == 1 && currentScale == 3 ? 2 : currentMode;
                             new AlertDialog.Builder(this).setTitle("Modo de consola")
-                                    .setSingleChoiceItems(modes, ScreenMode.mode(this, titleId()), (d, selected) -> {
-                                        ScreenMode.set(this, titleId(), selected);
-                                        boolean liveApplied = Native.graphicsModeSet(-1, 1 - selected);
-                                        if (!liveApplied) Toast.makeText(this, "Guardado. Se aplicará al iniciar el juego.", Toast.LENGTH_SHORT).show();
-                                        else Toast.makeText(this, selected == 0 ? "Modo Acoplado activado" : "Modo Portátil activado", Toast.LENGTH_SHORT).show();
+                                    .setSingleChoiceItems(modes, selectedMode, (d, selected) -> {
+                                        // 540p = handheld 720p × native 0.75 render scale (960×540 at 16:9).
+                                        ScreenMode.set(this, titleId(), selected == 0 ? 0 : 1);
+                                        ResScale.set(this, titleId(), selected == 2 ? 3 : 4);
+                                        getSharedPreferences("launcher", MODE_PRIVATE | MODE_MULTI_PROCESS)
+                                                .edit().putBoolean("tpoy_restart_after_shader", true).commit();
                                         d.dismiss();
+                                        end();
                                     }).setNegativeButton("Cancelar", null).show();
                         } else if (which == 1) {
                             String[] pictureModes = {"Ajustar", "Completo"};
