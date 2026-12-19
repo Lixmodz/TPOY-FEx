@@ -384,7 +384,7 @@ replace_once(main,
         android.app.AlertDialog dialog = new dev.peanuts.ui.Sheet(this)
                 .setTitle(null)
                 .setAdapter(new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1,
-                        new String[] {"Folder", ".nup"}) {
+                        new String[] {".nup"}) {
                     @Override public android.view.View getView(int position, android.view.View convertView, android.view.ViewGroup parent) {
                         android.widget.TextView item = (android.widget.TextView) super.getView(position, convertView, parent);
                         item.setTextColor(0xFFFFD54F);
@@ -392,10 +392,7 @@ replace_once(main,
                         item.setPadding(48, 32, 32, 32);
                         return item;
                     }
-                }, (d, w) -> {
-                    if (w == 0) { dev.peanuts.ui.Toasts.makeText(this, "Selecciona la carpeta del juego", Toast.LENGTH_LONG).show(); GameCopy.pickTree(this); }
-                    else if (w == 1) pickNupHere();
-                })
+                }, (d, w) -> pickNupHere())
                 .setNegativeButton("Cancelar", null).show();
         // TPOY-FEx: black compact picker with yellow text and only two choices.
         android.view.Window window = dialog.getWindow();
@@ -1237,10 +1234,8 @@ replace_once(main,
                 })
                 .setNegativeButton("Cancel", null).show();""",
     """        showTpoyGameSourceSheet(new dev.peanuts.ui.Sheet(this).setTitle("Seleccionar Game")
-                .setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
-                    if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
-                    else pickNup();
-                }).setNegativeButton("Cancelar", null));""")
+                .setItems(new String[] {".nup"}, (d, w) -> pickNup())
+                .setNegativeButton("Cancelar", null));""")
 
 
 # TPOY-FEx: the menu switch controls the real Peanuts overlay path, including the native host.
