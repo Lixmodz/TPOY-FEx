@@ -2421,17 +2421,17 @@ _tpoy_manifest_text = _tpoy_re.sub(
 _tpoy_manifest.write_text(_tpoy_manifest_text, encoding="utf-8")
 
 # TPOY-FEx: compact black/yellow save-restore confirmation.
-# Keep the existing verified backup + restore operation; only replace its prompt UI.
+# Patch only the confirmation UI; keep the original backup, lock and restore callback intact.
 save_ui = ROOT / "android/app/src/main/java/dev/nxnative/android/SaveUi.java"
 save_text = save_ui.read_text(encoding="utf-8")
-old_restore_prompt = """        Ui.confirmDanger(a, "Restore " + UserSaves.saveOf(a, g, "save") + "?", UserSaves.yours(a, g) + " is replaced with " + what + ". It is backed up first (checked), so Restore "
-                + "saves… can undo this. No backup is deleted." + UserSaves.restoreNote(a, g, from) + "\\n\\nSave: " + save + "\\nBackup of it: " + new File(to, st + SaveStore.BEFORE_RESTORE),
+old_restore_prompt = """        Ui.confirmDanger(a, "Restore " + UserSaves.saveOf(a, g, "save") + "?", UserSaves.yours(a, g) + " is replaced with " + what + ". It is backed up first (checked), so Restore "   // PEANUTS: whose
+                + "saves… can undo this. No backup is deleted." + UserSaves.restoreNote(a, g, from) + "\\n\\nSave: " + save + "\\nBackup of it: " + new File(to, st + SaveStore.BEFORE_RESTORE),   // PEANUTS: restoreNote
                 "Restore", () -> {"""
 new_restore_prompt = """        dev.peanuts.ui.Sheet restoreDialog = new dev.peanuts.ui.Sheet(a).setTitle("Save")
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Continuar", (dialog, which) -> {"""
 if save_text.count(old_restore_prompt) != 1:
-    raise SystemExit("Expected exactly one save restore confirmation prompt; refusing to alter restore logic.")
+    raise SystemExit("Expected exactly one original save restore prompt; refusing to alter restore logic.")
 save_text = save_text.replace(old_restore_prompt, new_restore_prompt, 1)
 old_restore_end = """                });
     }
@@ -2448,7 +2448,7 @@ new_restore_end = """                });
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
             window.getDecorView().setBackgroundColor(0xFF000000);
         }
-        yellowRestoreText(dialog.getWindow() == null ? null : dialog.getWindow().getDecorView());
+        yellowRestoreText(window == null ? null : window.getDecorView());
         for (int which : new int[] {android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEGATIVE}) {
             android.widget.Button button = dialog.getButton(which);
             if (button != null) button.setTextColor(0xFFFFD84D);
@@ -2457,14 +2457,17 @@ new_restore_end = """                });
 
     private static void yellowRestoreText(android.view.View view) {
         if (view == null) return;
-        if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setTextColor(0xFFFFD84D);
+        if (view instanceof android.widget.TextView) {
+            ((android.widget.TextView) view).setTextColor(0xFFFFD84D);
+        }
         if (view instanceof android.view.ViewGroup) {
             android.view.ViewGroup group = (android.view.ViewGroup) view;
+            group.setBackgroundColor(0xFF000000);
             for (int i = 0; i < group.getChildCount(); i++) yellowRestoreText(group.getChildAt(i));
         }
     }
 }"""
 if save_text.count(old_restore_end) != 1:
-    raise SystemExit("Expected one end of restore confirmation method; refusing unsafe patch.")
+    raise SystemExit("Expected exactly one end of restore confirmation method; refusing unsafe patch.")
 save_text = save_text.replace(old_restore_end, new_restore_end, 1)
 save_ui.write_text(save_text, encoding="utf-8")
