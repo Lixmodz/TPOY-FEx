@@ -1902,7 +1902,7 @@ def lock_activity_landscape(match):
     if "android:screenOrientation=" in tag:
         return re.sub(r'android:screenOrientation="[^"]+"', 'android:screenOrientation="landscape"', tag)
     return tag[:-1] + ' android:screenOrientation="landscape">';
-manifest_text = re.sub(r"<activity\\b[^>]*>", lock_activity_landscape, manifest_text, flags=re.DOTALL)
+manifest_text = re.sub(r"<activity\b[^>]*>", lock_activity_landscape, manifest_text, flags=re.DOTALL)
 manifest_text = re.sub(r'(android:(?:roundIcon|icon)=")[^"]+"',
                        r'\1@android:drawable/sym_def_app_icon"', manifest_text)
 manifest.write_text(manifest_text, encoding="utf-8")
