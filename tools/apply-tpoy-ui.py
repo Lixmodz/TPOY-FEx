@@ -510,6 +510,32 @@ replace_once(driver_activity,
                 if (!f && gameTitleId != null) { setResult(RESULT_OK); finish(); return; }
                 installFinished();
             });""")
+// TPOY-FEx: the in-game Shader entry uses a compact floating driver manager.
+replace_once(driver_activity,
+    """    public static void openForGame(Activity a, String titleId, String gameName) {
+        Intent intent = new Intent(a, DriverActivity.class).putExtra("title_id", titleId).putExtra("game_name", gameName);
+        a.startActivityForResult(intent, REQUEST_GAME);
+    }""",
+    """    public static void openForGame(Activity a, String titleId, String gameName) {
+        Intent intent = new Intent();
+        intent.setClassName(a, a.getPackageName() + ".DriverDialog");
+        intent.putExtra("title_id", titleId).putExtra("game_name", gameName).putExtra("tpoy_compact_dialog", true);
+        a.startActivityForResult(intent, REQUEST_GAME);
+    }""")
+replace_once(driver_activity,
+    """        setContentView(frame);
+        content = PUi.page(this, frame, 760);""",
+    """        setContentView(frame);
+        if (getIntent().getBooleanExtra("tpoy_compact_dialog", false)) {
+            android.view.Window window = getWindow();
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.BLACK));
+            int density = getResources().getDisplayMetrics().densityDpi;
+            int width = Math.min(Math.round(360f * density / 160f), getResources().getDisplayMetrics().widthPixels - Math.round(32f * density / 160f));
+            int height = Math.min(Math.round(640f * density / 160f), Math.round(getResources().getDisplayMetrics().heightPixels * 0.78f));
+            window.setLayout(Math.max(240, width), Math.max(320, height));
+        }
+        content = PUi.page(this, frame, 760);""")
+
 setup_page = "android/app/src/main/java/dev/peanuts/ui/SetupPage.java"
 replace_once(setup_page,
     "    static boolean needed(Activity a) {",
@@ -744,6 +770,23 @@ replace_once(library,
 
 # TPOY-FEx app identity: cheerful bubble mascot and display name.
 manifest = "android/app/src/main/AndroidManifest.xml"
+# TPOY-FEx: a floating alias only for the in-game Shader entry; home Driver remains full-screen.
+dialog_style = ROOT / "android/app/src/main/res/values/tpoy_driver_dialog.xml"
+dialog_style.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="TPOYDriverDialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:colorAccent">#FFFFD54F</item>
+        <item name="android:windowBackground">#FF000000</item>
+        <item name="android:windowDimAmount">0.72</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:windowMinWidthMajor">88%</item>
+        <item name="android:windowMinWidthMinor">88%</item>
+    </style>
+</resources>
+""", encoding="utf-8")
+replace_once(manifest,
+    '        <activity android:name="dev.peanuts.ui.DriverActivity" android:label="GPU driver" android:exported="false" android:theme="@style/Theme.Banana" />',
+    '        <activity android:name="dev.peanuts.ui.DriverActivity" android:label="GPU driver" android:exported="false" android:theme="@style/Theme.Banana" />\\n        <activity-alias android:name="${applicationId}.DriverDialog" android:targetActivity="dev.peanuts.ui.DriverActivity" android:exported="false" android:theme="@style/TPOYDriverDialog" />')
 replace_once(manifest, 'android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"')
 replace_once(manifest, 'android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher"')
 # Create the bubble mascot as a native vector asset (no external runtime dependency).
