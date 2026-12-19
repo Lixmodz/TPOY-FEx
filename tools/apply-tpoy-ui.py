@@ -2301,6 +2301,6 @@ _tpoy_manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
 _tpoy_manifest_text = _tpoy_manifest.read_text(encoding="utf-8")
 _tpoy_manifest_text = _tpoy_re.sub(
     r'(android:(?:roundIcon|icon)=")[^"]+"',
-    r'\\1@drawable/dragon_ball_sparking_zero"',
+    r'\g<1>@drawable/dragon_ball_sparking_zero"',
     _tpoy_manifest_text)
 _tpoy_manifest.write_text(_tpoy_manifest_text, encoding="utf-8")
