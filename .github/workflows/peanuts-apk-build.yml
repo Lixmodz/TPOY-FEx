@@ -31,6 +31,9 @@ jobs:
       - name: Apply TPOY-FEx interface customizations
         run: python3 tools/apply-tpoy-ui.py
 
+      - name: Keep resolution changes from restarting the game
+        run: python3 tools/apply-resolution-no-restart.py
+
       - name: Upscale and sharpen loading background video
         shell: bash
         run: |
