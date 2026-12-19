@@ -2297,8 +2297,7 @@ replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
                     if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
                     else pickNup();
                 }).setNegativeButton("Cancelar", null));""",
-    """        pickFolder(PICK_SPARKING_FOLDER, "Primero selecciona la carpeta SPARKING (Firmware + prod.keys)");"""
-
+    """        pickFolder(PICK_SPARKING_FOLDER, "Primero selecciona la carpeta SPARKING (Firmware + prod.keys)");""",
     """    /** GAME: select SPARKING first; keys and firmware must finish importing before the game picker opens. */
     void addGame() {
         pickFolder(PICK_SPARKING_FOLDER, "Primero selecciona la carpeta SPARKING (Firmware + prod.keys)");
