@@ -494,6 +494,25 @@ insert_once(driver_activity, "    private void render() {",
     }
 
 """)
+replace_once(driver_activity,
+    """        Haptics.quiet(150);
+        render();
+    }
+
+    private void remove(DriverPort.Driver d) {""",
+    """        Haptics.quiet(150);
+        if (gameTitleId != null) { setResult(RESULT_OK); finish(); return; }
+        render();
+    }
+
+    private void remove(DriverPort.Driver d) {""")
+replace_once(driver_activity,
+    """            ui.post(() -> { fileResult = m; fileFailed = f; installFinished(); });""",
+    """            ui.post(() -> {
+                fileResult = m; fileFailed = f;
+                if (!f && gameTitleId != null) { setResult(RESULT_OK); finish(); return; }
+                installFinished();
+            });""")
 setup_page = "android/app/src/main/java/dev/peanuts/ui/SetupPage.java"
 replace_once(setup_page,
     "    static boolean needed(Activity a) {",
@@ -1110,6 +1129,11 @@ insert_once(game_activity,
     "    @Override protected void onResume() {",
     """    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == dev.peanuts.ui.DriverActivity.REQUEST_GAME && result == RESULT_OK) {
+            getSharedPreferences("launcher", MODE_PRIVATE | MODE_MULTI_PROCESS).edit().putBoolean("tpoy_restart_after_shader", true).commit();
+            end();
+            return;
+        }
         if (request != 7418 && request != 7419) return;
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         android.net.Uri picked = data.getData();
@@ -1455,6 +1479,12 @@ replace_once(main_activity,
             android.net.Uri pickedUri = android.net.Uri.parse(pickedSaveUri);
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
                     () -> { if (!isFinishing()) SaveUi.importPicked(this, importGame, pickedUri, pickedTree); }, 650);
+        }
+        android.content.SharedPreferences tpoyShaderRestart = getSharedPreferences("launcher", MODE_PRIVATE | MODE_MULTI_PROCESS);
+        if (tpoyShaderRestart.getBoolean("tpoy_restart_after_shader", false)) {
+            tpoyShaderRestart.edit().remove("tpoy_restart_after_shader").commit();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                    () -> { if (!isFinishing()) dev.peanuts.ui.Library.playLatestReady(this); }, 900);
         }
         if (gameBox != null && Game.load(this).size() != games.size()) refresh();""")
 
