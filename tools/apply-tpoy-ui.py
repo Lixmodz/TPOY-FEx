@@ -2292,16 +2292,13 @@ replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
     "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6, PICK_SPARKING_FOLDER = 7;")
 
 replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
-    """    /** Add game: the dump is a folder (base/, updates/) or one .nup file (NUP.md); the user says which, then the system picker opens for it */
-    void addGame() {
-        if (!Environment.isExternalStorageManager()) { addWithoutAccess(); return; }
-        new dev.peanuts.ui.Sheet(this).setTitle("Add game: your dump is…")
-                .setItems(new String[] {"A folder (with base/, and updates/ if any)", "A .nup file, or an NSP Box .nsp file"}, (d, w) -> {
+    """        showTpoyGameSourceSheet(new dev.peanuts.ui.Sheet(this).setTitle("Seleccionar Game")
+                .setItems(new String[] {"Carpeta", ".nup"}, (d, w) -> {
                     if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
                     else pickNup();
-                })
-                .setNegativeButton("Cancel", null).show();
-    }""",
+                }).setNegativeButton("Cancelar", null));""",
+    """        pickFolder(PICK_SPARKING_FOLDER, "Primero selecciona la carpeta SPARKING (Firmware + prod.keys)");"""
+
     """    /** GAME: select SPARKING first; keys and firmware must finish importing before the game picker opens. */
     void addGame() {
         pickFolder(PICK_SPARKING_FOLDER, "Primero selecciona la carpeta SPARKING (Firmware + prod.keys)");
