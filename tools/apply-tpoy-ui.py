@@ -2283,3 +2283,132 @@ replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
     """                if (relinkFor != null) { Game g = relinkFor; relinkFor = null; relinkTo(g, ff); return; }
                 detectTPOYSparking(ff);
                 addAll(List.of(ff), true);""")
+
+
+# TPOY-FEx: GAME must finish detecting SPARKING (prod.keys + firmware) BEFORE
+# the user is asked to select the game dump. Do not start game collection first.
+replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;",
+    "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6, PICK_SPARKING_FOLDER = 7;")
+
+replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    """    /** Add game: the dump is a folder (base/, updates/) or one .nup file (NUP.md); the user says which, then the system picker opens for it */
+    void addGame() {
+        if (!Environment.isExternalStorageManager()) { addWithoutAccess(); return; }
+        new dev.peanuts.ui.Sheet(this).setTitle("Add game: your dump is…")
+                .setItems(new String[] {"A folder (with base/, and updates/ if any)", "A .nup file, or an NSP Box .nsp file"}, (d, w) -> {
+                    if (w == 0) pickFolder(PICK_GAME, "Pick your dump folder (with base/, and updates/ if any)");
+                    else pickNup();
+                })
+                .setNegativeButton("Cancel", null).show();
+    }""",
+    """    /** GAME: select SPARKING first; keys and firmware must finish importing before the game picker opens. */
+    void addGame() {
+        pickFolder(PICK_SPARKING_FOLDER, "Primero selecciona la carpeta SPARKING (Firmware + prod.keys)");
+    }
+
+    private void showTPOYGamePicker() {
+        if (!Environment.isExternalStorageManager()) { addWithoutAccess(); return; }
+        new dev.peanuts.ui.Sheet(this).setTitle("Selecciona el juego")
+                .setItems(new String[] {"Carpeta del juego", "Archivo .nup / .nsp"}, (d, w) -> {
+                    if (w == 0) pickFolder(PICK_GAME, "Selecciona la carpeta del juego");
+                    else pickNup();
+                })
+                .setNegativeButton("Cancelar", null).show();
+    }""")
+
+replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    """        if (request == PICK_GAME) gamePicked(dir);
+        else if (request == PICK_PACK && pendingGame != null) { pendingPackPick = dir; addWithPack(pendingGame, pendingId, dir); }""",
+    """        if (request == PICK_SPARKING_FOLDER) {
+            if (!dir.isDirectory() || !dir.getName().equalsIgnoreCase("SPARKING")) {
+                error("Selecciona la carpeta SPARKING que contiene Firmware y prod.keys.");
+                return;
+            }
+            dev.peanuts.ui.LibrarySettings.importSparkingFolder(this, dir, () -> showTPOYGamePicker());
+        }
+        else if (request == PICK_GAME) gamePicked(dir);
+        else if (request == PICK_PACK && pendingGame != null) { pendingPackPick = dir; addWithPack(pendingGame, pendingId, dir); }""")
+
+# The game selection is now downstream of the SPARKING import; remove the former
+# post-selection detection to prevent a second import and the wrong order.
+replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    """        detectTPOYSparking(nup);
+        addAll(List.of(nup), true);""",
+    """        addAll(List.of(nup), true);""")
+replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    """                detectTPOYSparking(ff);
+                addAll(List.of(ff), true);""",
+    """                addAll(List.of(ff), true);""")
+replace_once("android/app/src/main/java/dev/nxnative/android/MainActivity.java",
+    """    private void detectTPOYSparking(File game) {
+        if (game == null || game.getParentFile() == null) return;
+        File parent = game.getParentFile();
+        File sparking = new File(parent, "SPARKING");
+        if (!sparking.isDirectory()) {
+            File[] children = parent.listFiles();
+            if (children != null) for (File child : children)
+                if (child.isDirectory() && child.getName().equalsIgnoreCase("SPARKING")) { sparking = child; break; }
+        }
+        if (sparking.isDirectory()) dev.peanuts.ui.LibrarySettings.importSparkingFolder(this, sparking);
+    }
+
+""","")
+
+# LibrarySettings: add a completion callback so MainActivity cannot proceed to
+# the game picker until keys have loaded AND the firmware importer has finished.
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    """    public static void importSparkingFolder(Activity a, File folder) {
+        if (a == null || folder == null || !folder.isDirectory()) return;""",
+    """    public static void importSparkingFolder(Activity a, File folder) { importSparkingFolder(a, folder, null); }
+
+    public static void importSparkingFolder(Activity a, File folder, Runnable onComplete) {
+        if (a == null || folder == null || !folder.isDirectory()) return;""")
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    """            Toasts.makeText(a, "SPARKING: no se encontró prod.keys.", Toast.LENGTH_LONG).show();
+            return;""",
+    """            Toasts.makeText(a, "SPARKING: no se encontró prod.keys.", Toast.LENGTH_LONG).show();
+            return;""")
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    """            if (android.os.Environment.isExternalStorageManager()) extractFonts(a, folder.getAbsolutePath(), null);
+            else {
+                fontsState = "Waiting for file access: allow All files access for the app, and the firmware is read.";
+                askAccess(a, "La carpeta SPARKING necesita acceso a los archivos para leer el Firmware.");
+            }
+            Toasts.makeText(a, "SPARKING: prod.keys detectado; leyendo Firmware.", Toast.LENGTH_LONG).show();""",
+    """            if (android.os.Environment.isExternalStorageManager()) extractFonts(a, folder.getAbsolutePath(), null, onComplete);
+            else {
+                fontsState = "Waiting for file access: allow All files access for the app, and the firmware is read.";
+                askAccess(a, "La carpeta SPARKING necesita acceso a los archivos para leer el Firmware.");
+            }
+            Toasts.makeText(a, "SPARKING: prod.keys detectado; leyendo Firmware.", Toast.LENGTH_LONG).show();""")
+
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    """    private static void extractFonts(Activity a, String source, File deleteAfter) {
+        ImporterPort imp = ImporterPort.get();""",
+    """    private static void extractFonts(Activity a, String source, File deleteAfter) { extractFonts(a, source, deleteAfter, null); }
+
+    private static void extractFonts(Activity a, String source, File deleteAfter, Runnable onComplete) {
+        ImporterPort imp = ImporterPort.get();""")
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    """            refreshRows();
+            if (deleteAfter != null) deleteAfter.delete();
+            return;
+        }
+        fontsState = "Reading the firmware…";""",
+    """            refreshRows();
+            if (deleteAfter != null) deleteAfter.delete();
+            if (onComplete != null) onComplete.run();
+            return;
+        }
+        fontsState = "Reading the firmware…";""")
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    """                UI.post(() -> { fontsState = "Firmware not added: add your prod.keys first (Keys, above). The firmware is read then; choose it again if it is not."; fontsLanded(a); });
+                return;""",
+    """                UI.post(() -> { fontsState = "Firmware not added: add your prod.keys first (Keys, above). The firmware is read then; choose it again if it is not."; fontsLanded(a); if (onComplete != null) onComplete.run(); });
+                return;""")
+replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
+    """            UI.post(() -> { fontsState = r == 0 ? null : "Firmware not added: " + err
+                    + "\\n" + KEYS_FIRMWARE_GUIDANCE; fontsLanded(a); });""",
+    """            UI.post(() -> { fontsState = r == 0 ? null : "Firmware not added: " + err
+                    + "\\n" + KEYS_FIRMWARE_GUIDANCE; fontsLanded(a); if (onComplete != null) onComplete.run(); });""")
