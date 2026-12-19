@@ -2275,3 +2275,10 @@ tpoy_replace_resource_reference(
     "android/app/src/main/java/dev/peanuts/ui/Library.java",
     "        box.post(() -> LayoutChoice.offer(a));   // how the in-game menus look, asked at the app's start until it is picked (twice at most)\n",
     "")
+
+# PackService lives in the ondevice source set and also used the removed Banana
+# monochrome drawable for notification icons. Use the launcher's own PNG instead.
+tpoy_replace_resource_reference(
+    "android/app/src/ondevice/java/dev/nxnative/android/PackService.java",
+    "R.drawable.ic_banana_mono",
+    "R.drawable.dragon_ball_sparking_zero")
