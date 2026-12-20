@@ -2121,7 +2121,8 @@ insert_once(mods_section,
         section.tpoyLauncherOnly = true;
         current = section;
         section.checkKits();
-        section.render();
+        section.autoBuild();
+        section.offerConvert();
         return section.body;
     }
 
@@ -2133,7 +2134,7 @@ replace_once(mods_section,
     "        View get = dev.peanuts.ui.ModCatalogUi.row(a, (value, tap) -> icon(ui.setting(\"\", \"Get mods\", value, tap), \"download\"), titleId, gameName, game == null ? null : game.getPath(),\n                pack.getPath(), ModStore.gameDir(ModRuntime.modsRoot(home), titleId), importTitle == null && deleteTitle == null);",
     "        View get = dev.peanuts.ui.ModCatalogUi.row(a, (value, tap) -> icon(ui.setting(\"\", \"Get mods\", value, tap), \"download\"), titleId, gameName, game == null ? null : game.getPath(),\n                pack.getPath(), ModStore.gameDir(ModRuntime.modsRoot(home), titleId), importTitle == null && deleteTitle == null);\n        if (!tpoyLauncherOnly && get != null) body.addView(get, SectionUi.lp(0, 0));")
 replace_once(mods_section, "        if (mods.size() > 1) {", "        if (!tpoyLauncherOnly && mods.size() > 1) {")
-replace_once(mods_section, "        if (ModStore.needsBuild(mods)) buildRows(mods);", "        if (!tpoyLauncherOnly && ModStore.needsBuild(mods)) buildRows(mods);")
+# Keep Peanuts Native's buildRows(mods) logic enabled for code mods.
 # The upstream Install mod… button is kept as-is; the TPOY page retains its native importer.
 
 insert_once(mods_section,
