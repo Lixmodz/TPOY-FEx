@@ -1488,7 +1488,6 @@ insert_once(save_ui, "    private static void confirm(MainActivity a, Game g, Fi
 
 """)
 insert_once(save_ui, "    private static void confirm(MainActivity a, Game g, File from, String what, Runnable after) {", "        boolean tpoyInstall = tpoyInstallImport;\n        tpoyInstallImport = false;")
-replace_once(save_ui, '                "Restore", () -> {', '                tpoyInstall ? "Instalar" : "Restore", () -> {')
 replace_once(save_ui,
     """    static void importPick(MainActivity a, Game g) {
         if (!ready(a, g, "import")) return;
@@ -2548,10 +2547,10 @@ save_ui = ROOT / "android/app/src/main/java/dev/nxnative/android/SaveUi.java"
 save_text = save_ui.read_text(encoding="utf-8")
 old_restore_prompt = """        Ui.confirmDanger(a, "Restore " + UserSaves.saveOf(a, g, "save") + "?", UserSaves.yours(a, g) + " is replaced with " + what + ". It is backed up first (checked), so Restore "   // PEANUTS: whose
                 + "saves… can undo this. No backup is deleted." + UserSaves.restoreNote(a, g, from) + "\\n\\nSave: " + save + "\\nBackup of it: " + new File(to, st + SaveStore.BEFORE_RESTORE),   // PEANUTS: restoreNote
-                "Restore", () -> {"""
+                tpoyInstall ? "Instalar" : "Restore", () -> {"""
 new_restore_prompt = """        dev.peanuts.ui.Sheet restoreDialog = new dev.peanuts.ui.Sheet(a).setTitle("Save")
                 .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Continuar", (dialog, which) -> {"""
+                .setPositiveButton(tpoyInstall ? "Instalar" : "Continuar", (dialog, which) -> {"""
 if save_text.count(old_restore_prompt) != 1:
     raise SystemExit("Expected exactly one original save restore prompt; refusing to alter restore logic.")
 save_text = save_text.replace(old_restore_prompt, new_restore_prompt, 1)
