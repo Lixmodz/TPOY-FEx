@@ -6,6 +6,9 @@ import shutil
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "engine" / "peanuts-native"
 background_asset = REPO / "assets" / "tpoy_home_background.png"
+if not background_asset.is_file():
+    # Keep builds reproducible when the optional renamed home asset has not been uploaded yet.
+    background_asset = REPO / "assets" / "sparking_bg.png"
 background_target = ROOT / "android/app/src/main/res/drawable-nodpi/tpoy_home_background.png"
 loading_background_asset = REPO / "assets" / "tpoy_shader_loading_background.png"
 loading_background_target = ROOT / "android/app/src/main/res/drawable-nodpi/tpoy_shader_loading_background.png"
