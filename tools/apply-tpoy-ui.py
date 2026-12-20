@@ -2048,9 +2048,11 @@ insert_once(main,
     }
 
     private void openTPOYModsFor(Game game) {
-        // Open Peanuts Native's real ZIP / Folder import dialog immediately for this game.
+        // Enter the selected game's settings page first so Peanuts Native can rebuild
+        // its Mods page through the normal GameSettings/CheatsPage callback.
+        gameSettings(game);
         dev.peanuts.mods.CheatsPage.openModsOnly(this, game.titleId, game.name,
-                game.gameDir, game.packDir, null);
+                game.gameDir, game.packDir, this::gameSettingsAgain);
     }
 
 """)
