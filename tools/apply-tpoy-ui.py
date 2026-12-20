@@ -1460,6 +1460,33 @@ insert_once(save_ui, "    static void importPick(MainActivity a, Game g) {", """
     }
 
 """)
+insert_once(save_ui, "    private static void confirm(MainActivity a, Game g, File from, String what, Runnable after) {", """    static void importBundledZip(MainActivity a, Game g) {
+        if (g == null || !"01006A800016E000".equalsIgnoreCase(g.titleId)) {
+            a.error("La partida incluida corresponde a Super Smash Bros. Ultimate.");
+            return;
+        }
+        if (!ready(a, g, "install")) return;
+        File base = new File(AppStorage.root(a), "save-import");
+        File st = new File(base, "bundled-" + stamp());
+        run(a, g, "Preparando la partida incluida…", () -> {
+            SaveStore.deleteTree(base);
+            try (InputStream in = a.getAssets().open("01006A800016E000.zip")) {
+                SaveZip.unpack(in, st);
+            }
+            return SaveZip.importRoot(st);
+        }, (r, err) -> {
+            if (err != null) {
+                SaveStore.deleteTree(st);
+                Ui.explain(a, "No se pudo preparar", "La partida incluida no se pudo leer. No se modificó la partida actual.", err)
+                        .setPositiveButton("OK", null).show();
+                return;
+            }
+            tpoyInstallImport = true;
+            emulator(a, g, (File) r, "la partida incluida", () -> SaveStore.deleteTree(st));
+        });
+    }
+
+""")
 insert_once(save_ui, "    private static void confirm(MainActivity a, Game g, File from, String what, Runnable after) {", "        boolean tpoyInstall = tpoyInstallImport;\n        tpoyInstallImport = false;")
 replace_once(save_ui, '                "Restore", () -> {', '                tpoyInstall ? "Instalar" : "Restore", () -> {')
 replace_once(save_ui,
@@ -2040,10 +2067,14 @@ insert_once(main,
     }
 
     private void openTPOYSaveFor(Game game) {
+        if (!"01006A800016E000".equalsIgnoreCase(game.titleId)) {
+            Toast.makeText(this, "SAVE está preparado para Super Smash Bros. Ultimate.", Toast.LENGTH_LONG).show();
+            return;
+        }
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Save")
-                .setMessage("Selecciona el ZIP de guardado que quieres instalar.")
-                .setPositiveButton("Seleccionar ZIP", (d, which) -> dev.nxnative.android.SaveUi.importZipPick(this, game))
+                .setTitle("SAVE")
+                .setMessage("¿Quieres instalar la partida incluida de Super Smash Bros. Ultimate?")
+                .setPositiveButton("Instalar", (d, which) -> dev.nxnative.android.SaveUi.importBundledZip(this, game))
                 .setNegativeButton("Cancelar", null).create();
         dialog.setOnShowListener(ignored -> {
             if (dialog.getWindow() != null)
