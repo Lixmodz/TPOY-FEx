@@ -2048,11 +2048,41 @@ insert_once(main,
     }
 
     private void openTPOYModsFor(Game game) {
-        // Initialize the selected game's settings owner first; Peanuts Native's
-        // rebuild callback uses this page host, then Mods-only replaces its content.
-        gameSettings(game);
-        dev.peanuts.mods.CheatsPage.openModsOnly(this, game.titleId, game.name,
-                game.gameDir, game.packDir, this::gameSettingsAgain);
+        // Show only the compact black Mods panel on top of the launcher.
+        // Do not open Peanuts' full game-details/settings page.
+        final android.app.Dialog dialog = new android.app.Dialog(this);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setPadding(dp(18), dp(18), dp(18), dp(18));
+        panel.setBackgroundColor(0xFF000000);
+
+        Button add = new Button(this);
+        add.setText("Agregar mods");
+        add.setAllCaps(false);
+        add.setTextSize(18);
+        add.setTypeface(null, android.graphics.Typeface.BOLD);
+        add.setTextColor(0xFFFFD54F);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFF080808);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(2), 0xFFFFD54F);
+        add.setBackground(bg);
+        add.setOnClickListener(v -> {
+            dialog.dismiss();
+            dev.peanuts.settings.ModsSection.openImportPicker(
+                    this, game.titleId, game.name, game.gameDir, game.packDir);
+        });
+        panel.addView(add, new LinearLayout.LayoutParams(-1, dp(64)));
+        dialog.setContentView(panel);
+        dialog.setCancelable(true);
+        dialog.show();
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+            int available = getResources().getDisplayMetrics().widthPixels - dp(48);
+            window.setLayout(Math.min(dp(560), available), android.view.WindowManager.LayoutParams.WRAP_CONTENT);
+        }
     }
 
 """)
