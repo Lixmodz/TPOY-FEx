@@ -27,26 +27,11 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install FFmpeg for loading-video enhancement
-        run: brew install ffmpeg
-
       - name: Apply TPOY-FEx interface customizations
         run: python3 tools/apply-tpoy-ui.py
 
-      - name: Upscale and sharpen loading background video
-        shell: bash
-        run: |
-          set -euo pipefail
-          VIDEO="engine/peanuts-native/android/app/src/main/res/raw/tpoy_loading_background.mp4"
-          ENHANCED="$RUNNER_TEMP/tpoy_loading_background_enhanced.mp4"
-          test -s "$VIDEO"
-          ffmpeg -hide_banner -y -i "$VIDEO" \
-            -vf "scale=iw*2:ih*2:flags=lanczos,unsharp=5:5:0.55:5:5:0.0" \
-            -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -an "$ENHANCED"
-          mv "$ENHANCED" "$VIDEO"
-          echo "Enhanced video:"
-          ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$VIDEO"
-          ls -lh "$VIDEO"
+      - name: Verify shader loading background image
+        run: test -s engine/peanuts-native/android/app/src/main/res/drawable-nodpi/tpoy_shader_loading_background.png
 
       - name: Verify pinned engine revision
         shell: bash
