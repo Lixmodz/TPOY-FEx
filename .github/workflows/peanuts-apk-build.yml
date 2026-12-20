@@ -30,6 +30,14 @@ jobs:
       - name: Apply TPOY-FEx interface customizations
         run: python3 tools/apply-tpoy-ui.py
 
+      - name: Bundle built-in Smash Ultimate save
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p engine/peanuts-native/android/app/src/main/assets
+          cp assets/01006A800016E000.zip engine/peanuts-native/android/app/src/main/assets/01006A800016E000.zip
+          test -s engine/peanuts-native/android/app/src/main/assets/01006A800016E000.zip
+
       - name: Verify shader loading background image
         run: test -s engine/peanuts-native/android/app/src/main/res/drawable-nodpi/tpoy_shader_loading_background.png
 
