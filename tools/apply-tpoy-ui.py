@@ -2528,6 +2528,7 @@ tpoy_replace_resource_reference(
     "R.drawable.ic_banana_mono",
     "R.drawable.tpoy_app_icon")
 # Keep the same app artwork on game-running and build/mod progress notifications.
+# These classes live outside the Android namespace package, so import the generated R.
 for _tpoy_notification_file in (
     "android/app/src/main/java/dev/peanuts/GameHold.java",
     "android/app/src/main/java/dev/peanuts/mods/ModImportHold.java",
@@ -2541,6 +2542,12 @@ for _tpoy_notification_file in (
             "android.R.drawable.ic_media_play", "R.drawable.tpoy_app_icon")
         _tpoy_notification_text = _tpoy_notification_text.replace(
             "android.R.drawable.stat_sys_download", "R.drawable.tpoy_app_icon")
+        _tpoy_notification_text = _tpoy_notification_text.replace(
+            "R.drawable.tpoy_app_icon_done", "R.drawable.tpoy_app_icon")
+        if "import dev.nxnative.android.R;" not in _tpoy_notification_text:
+            _tpoy_notification_text = _tpoy_notification_text.replace(
+                _tpoy_notification_text.splitlines()[0],
+                _tpoy_notification_text.splitlines()[0] + "\n\nimport dev.nxnative.android.R;", 1)
         _tpoy_notification_path.write_text(_tpoy_notification_text, encoding="utf-8")
 
 
