@@ -2048,9 +2048,7 @@ insert_once(main,
     }
 
     private void openTPOYModsFor(Game game) {
-        // Enter the selected game's settings page first so Peanuts Native can rebuild
-        // its Mods page through the normal GameSettings/CheatsPage callback.
-        gameSettings(game);
+        // Open a standalone Mods-only page; do not show the game's details/Play card.
         dev.peanuts.mods.CheatsPage.openModsOnly(this, game.titleId, game.name,
                 game.gameDir, game.packDir, this::gameSettingsAgain);
     }
@@ -2077,16 +2075,30 @@ insert_once(cheats_page,
     }
 
     private static void modsOnlyPage(Activity a, LinearLayout content, Game g, boolean own) {
+        // TPOY-FEx: show only one black/yellow Add mods action. No game art,
+        // game name/version, Play button, counts, installed-mod list or Cheats tab.
+        content.removeAllViews();
         content.setBackgroundColor(0xFF000000);
-        dev.peanuts.settings.ModsSection.listChanged = CheatsPage::rebuild;
-        View section = dev.peanuts.settings.ModsSection.viewForTPOYLauncher(a, g.titleId, g.name, g.gameDir, g.packDir);
         LinearLayout shell = new LinearLayout(a);
         shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setPadding(PUi.dp(a, 18), PUi.dp(a, 18), PUi.dp(a, 18), PUi.dp(a, 18));
+        shell.setGravity(android.view.Gravity.CENTER);
+        shell.setPadding(PUi.dp(a, 20), PUi.dp(a, 20), PUi.dp(a, 20), PUi.dp(a, 20));
         shell.setBackgroundColor(0xFF000000);
-        shell.addView(section, new LinearLayout.LayoutParams(-1, -2));
-        content.addView(shell, new LinearLayout.LayoutParams(-1, -2));
-        styleTPOYMods(shell);
+        android.widget.Button add = new android.widget.Button(a);
+        add.setText("Agregar mods");
+        add.setAllCaps(false);
+        add.setTextColor(0xFFFFD54F);
+        add.setTextSize(18);
+        add.setTypeface(null, android.graphics.Typeface.BOLD);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFF080808);
+        bg.setCornerRadius(PUi.dp(a, 14));
+        bg.setStroke(PUi.dp(a, 2), 0xFFFFD54F);
+        add.setBackground(bg);
+        add.setOnClickListener(v -> dev.peanuts.settings.ModsSection.openImportPicker(
+                a, g.titleId, g.name, g.gameDir, g.packDir));
+        shell.addView(add, new LinearLayout.LayoutParams(-1, PUi.dp(a, 64)));
+        content.addView(shell, new LinearLayout.LayoutParams(-1, -1));
     }
 
     private static void styleTPOYMods(View view) {
