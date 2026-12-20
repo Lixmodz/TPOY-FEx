@@ -136,9 +136,9 @@ jobs:
           ./gradlew --no-daemon \
             -PnxApp=peanuts \
             -PnxAppId=tpoyfex2 \
-            -PnxLabel="DRAGON BALL Sparking! ZERO" \
+            -PnxLabel="Super Smash Bros. Ultimate" \
             -PnxGenericHost=true \
-            -PnxGames=010035F022078000 \
+            -PnxGames=01006A800016E000 \
             -PnxPackStage="$RUNNER_TEMP/peanuts-native-build/stage" \
             assembleDebug
 
