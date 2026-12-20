@@ -7,16 +7,16 @@ REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "engine" / "peanuts-native"
 background_asset = REPO / "assets" / "tpoy_home_background.png"
 background_target = ROOT / "android/app/src/main/res/drawable-nodpi/tpoy_home_background.png"
-loading_video_asset = REPO / "assets" / "tpoy_loading_background.mp4"
-loading_video_target = ROOT / "android/app/src/main/res/raw/tpoy_loading_background.mp4"
+loading_background_asset = REPO / "assets" / "tpoy_shader_loading_background.png"
+loading_background_target = ROOT / "android/app/src/main/res/drawable-nodpi/tpoy_shader_loading_background.png"
 if not background_asset.is_file():
     raise SystemExit(f"Missing launcher background asset: {background_asset}")
 background_target.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(background_asset, background_target)
-if not loading_video_asset.is_file():
-    raise SystemExit(f"Missing loading background video: {loading_video_asset}")
-loading_video_target.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy2(loading_video_asset, loading_video_target)
+if not loading_background_asset.is_file():
+    raise SystemExit(f"Missing shader loading background image: {loading_background_asset}")
+loading_background_target.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(loading_background_asset, loading_background_target)
 
 def replace_once(path: str, old: str, new: str) -> None:
     p = ROOT / path
@@ -964,32 +964,13 @@ replace_once(prepare_cover,
     """        setClickable(true);
         setBackgroundColor(android.graphics.Color.BLACK);
 
-        // Measure the video surface to the full parent bounds. The stock VideoView
-        // may keep the source video's 16:9 dimensions on ultrawide phone screens,
-        // leaving an unused black strip at the side.
-        android.widget.VideoView video = new android.widget.VideoView(a) {
-            @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int width = android.view.View.MeasureSpec.getSize(widthMeasureSpec);
-                int height = android.view.View.MeasureSpec.getSize(heightMeasureSpec);
-                setMeasuredDimension(width, height);
-            }
-        };
-        video.setVideoURI(android.net.Uri.parse("android.resource://" + a.getPackageName() + "/" + R.raw.tpoy_loading_background));
-        video.setOnPreparedListener(mp -> {
-            mp.setLooping(true);
-            mp.setVolume(0f, 0f);
-            // Fill the entire screen while preserving the video's aspect ratio.
-            // Cropping the excess edges prevents black bars on wider device screens.
-            if (android.os.Build.VERSION.SDK_INT >= 24) {
-                mp.setVideoScalingMode(android.media.MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
-            }
-            video.start();
-        });
-        video.setOnErrorListener((mp, what, extra) -> {
-            android.util.Log.w("TPOY-FEx", "Loading background video unavailable: " + what + "/" + extra);
-            return true;
-        });
-        addView(video, new LayoutParams(-1, -1));
+        // TPOY-FEx: show the user's Smash Ultimate arena image behind shader progress.
+        // CENTER_CROP fills the complete screen without leaving empty bands.
+        android.widget.ImageView loadingImage = new android.widget.ImageView(a);
+        loadingImage.setImageResource(R.drawable.tpoy_shader_loading_background);
+        loadingImage.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        loadingImage.setContentDescription("Super Smash Bros. Ultimate shader loading background");
+        addView(loadingImage, new LayoutParams(-1, -1));
 
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
