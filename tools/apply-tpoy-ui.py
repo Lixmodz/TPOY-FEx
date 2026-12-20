@@ -16,6 +16,15 @@ if not background_asset.is_file():
     raise SystemExit(f"Missing launcher background asset: {background_asset}")
 background_target.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(background_asset, background_target)
+
+# TPOY-FEx app identity: use the selected Sparking! ZERO artwork for the launcher
+# icon and the app's notification small icons as well.
+app_icon_asset = REPO / "assets" / "dragon_ball_sparking_zero.png"
+if not app_icon_asset.is_file():
+    raise SystemExit(f"Missing app icon asset: {app_icon_asset}")
+app_icon_target = ROOT / "android/app/src/main/res/drawable-nodpi/tpoy_app_icon.png"
+app_icon_target.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(app_icon_asset, app_icon_target)
 if not loading_background_asset.is_file():
     raise SystemExit(f"Missing shader loading background image: {loading_background_asset}")
 loading_background_target.parent.mkdir(parents=True, exist_ok=True)
@@ -2517,7 +2526,27 @@ tpoy_replace_resource_reference(
 tpoy_replace_resource_reference(
     "android/app/src/ondevice/java/dev/nxnative/android/PackService.java",
     "R.drawable.ic_banana_mono",
-    "R.drawable.ic_banana")
+    "R.drawable.tpoy_app_icon")
+tpoy_replace_resource_reference(
+    "android/app/src/ondevice/java/dev/nxnative/android/PackService.java",
+    "R.drawable.ic_banana",
+    "R.drawable.tpoy_app_icon")
+
+# Keep the same app artwork on game-running and build/mod progress notifications.
+for _tpoy_notification_file in (
+    "android/app/src/main/java/dev/peanuts/GameHold.java",
+    "android/app/src/main/java/dev/peanuts/mods/ModImportHold.java",
+    "android/app/src/main/java/dev/peanuts/build/ModBuildService.java",
+    "android/app/src/main/java/dev/peanuts/build/BuildService.java",
+):
+    _tpoy_notification_path = ROOT / _tpoy_notification_file
+    if _tpoy_notification_path.is_file():
+        _tpoy_notification_text = _tpoy_notification_path.read_text(encoding="utf-8")
+        _tpoy_notification_text = _tpoy_notification_text.replace(
+            "android.R.drawable.ic_media_play", "R.drawable.tpoy_app_icon")
+        _tpoy_notification_text = _tpoy_notification_text.replace(
+            "android.R.drawable.stat_sys_download", "R.drawable.tpoy_app_icon")
+        _tpoy_notification_path.write_text(_tpoy_notification_text, encoding="utf-8")
 
 
 # TPOY-FEx: remove the inherited Peanuts launcher PNGs from every mipmap density.
@@ -2537,7 +2566,7 @@ _tpoy_manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
 _tpoy_manifest_text = _tpoy_manifest.read_text(encoding="utf-8")
 _tpoy_manifest_text = _tpoy_re.sub(
     r'(android:(?:roundIcon|icon)=")[^"]+"',
-    r'\g<1>@drawable/ic_banana"',
+    r'\g<1>@drawable/tpoy_app_icon"',
     _tpoy_manifest_text)
 _tpoy_manifest.write_text(_tpoy_manifest_text, encoding="utf-8")
 
