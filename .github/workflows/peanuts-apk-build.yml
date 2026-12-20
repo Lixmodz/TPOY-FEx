@@ -1,4 +1,4 @@
-# Build with live 1080p/720p/540p console-mode selector
+# Build with live console mode and corrected Mods management list
 # Save dialog black/yellow UI build verification
 # Shader dialog test branch build trigger (retry)
 name: Peanuts Native Android APK (manual)
