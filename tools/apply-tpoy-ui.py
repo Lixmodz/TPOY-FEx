@@ -5,18 +5,13 @@ import shutil
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "engine" / "peanuts-native"
-brand_asset = REPO / "assets" / "dragon_ball_sparking_zero.png"
-brand_target = ROOT / "android/app/src/main/res/drawable-nodpi/dragon_ball_sparking_zero.png"
-background_asset = REPO / "assets" / "sparking_bg.png"
-background_target = ROOT / "android/app/src/main/res/drawable-nodpi/sparking_bg.png"
+background_asset = REPO / "assets" / "tpoy_home_background.png"
+background_target = ROOT / "android/app/src/main/res/drawable-nodpi/tpoy_home_background.png"
 loading_video_asset = REPO / "assets" / "tpoy_loading_background.mp4"
 loading_video_target = ROOT / "android/app/src/main/res/raw/tpoy_loading_background.mp4"
-if not brand_asset.is_file():
-    raise SystemExit(f"Missing launcher logo asset: {brand_asset}")
 if not background_asset.is_file():
     raise SystemExit(f"Missing launcher background asset: {background_asset}")
 brand_target.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy2(brand_asset, brand_target)
 shutil.copy2(background_asset, background_target)
 if not loading_video_asset.is_file():
     raise SystemExit(f"Missing loading background video: {loading_video_asset}")
@@ -84,7 +79,7 @@ old_home = """    private void buildHome(LinearLayout content) {
     }"""
 new_home = """    private void buildHome(LinearLayout content) {
         overlayRow = null;
-        android.graphics.Bitmap homeBitmap = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.sparking_bg);
+        android.graphics.Bitmap homeBitmap = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.tpoy_home_background);
         android.graphics.drawable.BitmapDrawable homeImage = new android.graphics.drawable.BitmapDrawable(getResources(), homeBitmap) {
             private final android.graphics.RectF dst = new android.graphics.RectF();
             @Override public void draw(android.graphics.Canvas canvas) {
@@ -106,7 +101,7 @@ new_home = """    private void buildHome(LinearLayout content) {
         content.setPadding(dp(22), dp(10), dp(22), dp(12));
 
         android.widget.ImageView brand = new android.widget.ImageView(this);
-        brand.setImageResource(R.drawable.dragon_ball_sparking_zero);
+        brand.setImageResource(R.drawable.ic_banana);
         brand.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         brand.setAdjustViewBounds(true);
         LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(
@@ -261,7 +256,7 @@ insert_once(lib_settings, "    static void pickFirmwareSource(Activity a) {", " 
 insert_once(library, "    static void buildAll(Activity a) {", "    public static void buildAllFromLauncher(Activity a) { buildAll(a); }\n\n")
 insert_once(library,
     "    private static Build build;",
-    """    private static final String TPOY_ONLY_TITLE_ID = "010035F022078000";
+    """    private static final String TPOY_ONLY_TITLE_ID = "01006A800016E000";
     private static final String TPOY_PREFS = "tpoy_fex_launcher";
     private static final String TPOY_LAST_READY_ID = "last_ready_title_id";
     private static Runnable tpoyBuildReadyListener;
@@ -565,10 +560,10 @@ replace_once(game, "        root.addView(handle, root.indexOfChild(panel), new F
 replace_once(game, "        InGamePanel.attach(this, root, panel);   // PEANUTS: the game menu at the left (dev.peanuts.ingame.GameMenu) and its swipe in from the left edge", "        // TPOY-FEx: left-edge game menu and swipe gesture removed.")
 replace_once(game, "        panelHint(root);", "        // TPOY-FEx: no hint for disabled in-game menus.")
 replace_once(side, "    void open() {", "    void open() {\n        // TPOY-FEx: disable the right-side in-game quick menu entirely.\n        if (Boolean.TRUE.equals(Boolean.TRUE)) return;")
-replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">DRAGON BALL Sparking! ZERO</string>')
+replace_once(strings, "<resources>", '<resources>\n    <string name="app_name">Super Smash Bros. Ultimate</string>')
 # Use the requested standalone Android package ID for this game build.
 gradle = "android/app/build.gradle"
-replace_once(gradle, 'applicationId nxApp ? "dev.nxnative.android.$nxAppId" : \'dev.nxnative.android\'   // PEANUTS: nxAppId', 'applicationId nxApp ? "dragon.ball.sparking.zero" : \'dev.nxnative.android\'   // TPOY-FEx: standalone game package ID')
+replace_once(gradle, 'applicationId nxApp ? "dev.nxnative.android.$nxAppId" : \'dev.nxnative.android\'   // PEANUTS: nxAppId', 'applicationId nxApp ? "com.lixmodz.smashultimate" : \'dev.nxnative.android\'   // TPOY-FEx: standalone game package ID')
 
 copy = "android/app/src/main/java/dev/nxnative/android/GameCopy.java"
 replace_once(copy,
@@ -2241,14 +2236,14 @@ replace_once(cheats_page,
         leaveGet();""")
 
 
-# TPOY-FEx: this launcher accepts and prepares only DRAGON BALL: Sparking! ZERO.
+# TPOY-FEx: this launcher accepts and prepares only Super Smash Bros. Ultimate.
 # The APK build also passes -PnxGames with this one profile; these runtime checks
 # prevent imports, copied folders and the home launcher from accepting another title.
-SPARKING_ZERO_ID = "010035F022078000"
+SMASH_ULTIMATE_ID = "01006A800016E000"
 
 replace_once(main,
     "    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;",
-    "    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\n    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;")
+    "    private static final String TPOY_ONLY_TITLE_ID = \"" + SMASH_ULTIMATE_ID + "\";\n    private static final int PICK_GAME = 1, PICK_PACK = 2, PICK_DLL = 3, PICK_DRIVER = 4, PICK_NUP = 5, PICK_NUP_HERE = 6;")
 replace_once(main,
     """        games.clear();
         games.addAll(Game.load(this));
@@ -2261,7 +2256,7 @@ replace_once(main,
 insert_once(main,
     "                List<String> members = Pack.nupMembers(g);",
     """                if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(k.id)) {
-                    k.error = "Este launcher solo acepta DRAGON BALL: Sparking! ZERO (Title ID " + TPOY_ONLY_TITLE_ID + ").";
+                    k.error = "Este launcher solo acepta Super Smash Bros. Ultimate (Title ID " + TPOY_ONLY_TITLE_ID + ").";
                     continue;
                 }
 """)
@@ -2271,7 +2266,7 @@ replace_once(main,
                     if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(members.get(m))) continue;""")
 replace_once(game_copy,
     "final class GameCopy {\n    private GameCopy() {}",
-    "final class GameCopy {\n    private static final String TPOY_ONLY_TITLE_ID = \"" + SPARKING_ZERO_ID + "\";\n    private GameCopy() {}")
+    "final class GameCopy {\n    private static final String TPOY_ONLY_TITLE_ID = \"" + SMASH_ULTIMATE_ID + "\";\n    private GameCopy() {}")
 replace_once(game_copy,
     """                if (!part.renameTo(dest)) throw new IOException("cannot rename " + part + " to " + dest);
                 done = dest;
@@ -2280,7 +2275,7 @@ replace_once(game_copy,
                 String copiedTitleId = Pack.titleIdOf(dest);
                 if (!TPOY_ONLY_TITLE_ID.equalsIgnoreCase(copiedTitleId)) {
                     deleteTree(dest);
-                    throw new IOException("Solo se permite copiar DRAGON BALL: Sparking! ZERO (Title ID " + TPOY_ONLY_TITLE_ID + ").");
+                    throw new IOException("Solo se permite copiar Super Smash Bros. Ultimate (Title ID " + TPOY_ONLY_TITLE_ID + ").");
                 }
                 done = dest;
                 Prefs.of(a).edit().putString("copied_from_" + dest.getName(), u.toString()).commit();""")
@@ -2312,7 +2307,7 @@ replace_once(library,
 # TPOY-FEx: remove the upstream Peanuts Native build tag from exported readiness reports.
 replace_once("android/app/src/main/java/dev/nxnative/android/ReadinessActivity.java",
     'return "nxnative readiness report: " + Prefs.buildTag(c) + "\\nSigner: "',
-    'return "DRAGON BALL Sparking! ZERO readiness report\\nSigner: "')
+    'return "Super Smash Bros. Ultimate readiness report\\nSigner: "')
 
 # TPOY-FEx: the invalid-keys notice is intentionally a compact Continue-only dialog.
 replace_once("android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java",
@@ -2347,12 +2342,12 @@ insert_once("android/app/src/main/java/dev/peanuts/ui/Sheet.java",
 # TPOY-FEx: replace upstream build tag in every app log / build header.
 replace_once("android/app/src/main/java/dev/nxnative/android/Prefs.java",
     "static String buildTag(Context ctx) { return Signer.tag(buildTag(), false, signers(ctx)); }",
-    'static String buildTag(Context ctx) { return "DRAGON BALL Sparking! ZERO"; }')
+    'static String buildTag(Context ctx) { return "Super Smash Bros. Ultimate"; }')
 
 # TPOY-FEx: remove the upstream product/version label from the game runtime log.
 replace_once("android/app/src/main/java/dev/nxnative/android/GameActivity.java",
     'Native.note("nxnative " + BuildConfig.VERSION_NAME + " (" + BuildConfig.NX_COMMIT + "), host "',
-    'Native.note("DRAGON BALL Sparking! ZERO (" + BuildConfig.NX_COMMIT + "), host "')
+    'Native.note("Super Smash Bros. Ultimate (" + BuildConfig.NX_COMMIT + "), host "')
 
 
 # TPOY-FEx: remove the Peanuts/Banana and theme/layout preview XML resources requested
@@ -2400,14 +2395,14 @@ for rel in (
     "android/app/src/main/java/dev/nxnative/android/Ui.java",
     "android/app/src/main/java/dev/nxnative/android/MainActivity.java",
 ):
-    tpoy_replace_resource_reference(rel, "R.drawable.ic_banana_happy", "R.drawable.dragon_ball_sparking_zero")
+    tpoy_replace_resource_reference(rel, "R.drawable.ic_banana_happy", "R.drawable.ic_banana")
 
 tpoy_replace_resource_reference(
     "android/app/src/main/java/dev/nxnative/android/BananaBackgroundView.java",
-    "R.drawable.ic_banana", "R.drawable.dragon_ball_sparking_zero")
+    "R.drawable.ic_banana", "R.drawable.ic_banana")
 tpoy_replace_resource_reference(
     "android/app/src/main/java/dev/peanuts/ui/ThemePage.java",
-    "R.drawable.ic_banana", "R.drawable.dragon_ball_sparking_zero")
+    "R.drawable.ic_banana", "R.drawable.ic_banana")
 
 for rel in (
     "android/app/src/main/res/drawable/ic_launcher_foreground.xml",
@@ -2418,8 +2413,8 @@ for rel in (
     p = ROOT / rel
     if p.exists():
         s = p.read_text(encoding="utf-8")
-        s = s.replace("@drawable/ic_banana_happy_mono", "@drawable/dragon_ball_sparking_zero")
-        s = s.replace("@drawable/ic_banana_happy", "@drawable/dragon_ball_sparking_zero")
+        s = s.replace("@drawable/ic_banana_happy_mono", "@drawable/ic_banana")
+        s = s.replace("@drawable/ic_banana_happy", "@drawable/ic_banana")
         p.write_text(s, encoding="utf-8")
 
 # Only Classic remains selectable; all themed marks depended on the removed pn_icon_*.xml.
@@ -2443,11 +2438,11 @@ tpoy_replace_resource_reference(
 tpoy_replace_resource_reference(
     "android/app/src/ondevice/java/dev/nxnative/android/PackService.java",
     "R.drawable.ic_banana_mono",
-    "R.drawable.dragon_ball_sparking_zero")
+    "R.drawable.ic_banana")
 
 
 # TPOY-FEx: remove the inherited Peanuts launcher PNGs from every mipmap density.
-# The app icon now uses the custom DRAGON BALL Sparking! ZERO PNG in drawable-nodpi.
+# The app icon now uses the custom Super Smash Bros. Ultimate PNG in drawable-nodpi.
 import re as _tpoy_re
 for _mipmap in (ROOT / "android/app/src").glob("*/res/mipmap-*"):
     if not _mipmap.is_dir():
@@ -2463,7 +2458,7 @@ _tpoy_manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
 _tpoy_manifest_text = _tpoy_manifest.read_text(encoding="utf-8")
 _tpoy_manifest_text = _tpoy_re.sub(
     r'(android:(?:roundIcon|icon)=")[^"]+"',
-    r'\g<1>@drawable/dragon_ball_sparking_zero"',
+    r'\g<1>@drawable/ic_banana"',
     _tpoy_manifest_text)
 _tpoy_manifest.write_text(_tpoy_manifest_text, encoding="utf-8")
 
@@ -2546,7 +2541,7 @@ old_live_mode = """                                        // 540p = handheld 72
                                         d.dismiss();
                                         end();"""
 new_live_mode = """                                        // Peanuts Native live host API: scale 0/1/2, operation mode 0 handheld / 1 console.
-                                        // Sparking! ZERO still needs on-device verification that it reacts to these SDK notifications.
+                                        // Super Smash Bros. Ultimate still needs on-device verification that it reacts to these SDK notifications.
                                         int liveScale = selected == 0 ? 1 : selected == 1 ? 0 : 2;
                                         int liveMode = selected == 0 ? 1 : 0;
                                         if (!Native.graphicsModeSet(liveScale, liveMode)) {
