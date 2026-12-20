@@ -2048,7 +2048,9 @@ insert_once(main,
     }
 
     private void openTPOYModsFor(Game game) {
-        // Open a standalone Mods-only page; do not show the game's details/Play card.
+        // Initialize the selected game's settings owner first; Peanuts Native's
+        // rebuild callback uses this page host, then Mods-only replaces its content.
+        gameSettings(game);
         dev.peanuts.mods.CheatsPage.openModsOnly(this, game.titleId, game.name,
                 game.gameDir, game.packDir, this::gameSettingsAgain);
     }
