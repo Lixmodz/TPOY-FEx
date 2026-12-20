@@ -2547,7 +2547,7 @@ save_ui = ROOT / "android/app/src/main/java/dev/nxnative/android/SaveUi.java"
 save_text = save_ui.read_text(encoding="utf-8")
 old_restore_prompt = """        Ui.confirmDanger(a, "Restore " + UserSaves.saveOf(a, g, "save") + "?", UserSaves.yours(a, g) + " is replaced with " + what + ". It is backed up first (checked), so Restore "   // PEANUTS: whose
                 + "saves… can undo this. No backup is deleted." + UserSaves.restoreNote(a, g, from) + "\\n\\nSave: " + save + "\\nBackup of it: " + new File(to, st + SaveStore.BEFORE_RESTORE),   // PEANUTS: restoreNote
-                tpoyInstall ? "Instalar" : "Restore", () -> {"""
+                "Restore", () -> {"""
 new_restore_prompt = """        dev.peanuts.ui.Sheet restoreDialog = new dev.peanuts.ui.Sheet(a).setTitle("Save")
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton(tpoyInstall ? "Instalar" : "Continuar", (dialog, which) -> {"""
