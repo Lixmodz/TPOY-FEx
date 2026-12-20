@@ -2527,11 +2527,6 @@ tpoy_replace_resource_reference(
     "android/app/src/ondevice/java/dev/nxnative/android/PackService.java",
     "R.drawable.ic_banana_mono",
     "R.drawable.tpoy_app_icon")
-tpoy_replace_resource_reference(
-    "android/app/src/ondevice/java/dev/nxnative/android/PackService.java",
-    "R.drawable.ic_banana",
-    "R.drawable.tpoy_app_icon")
-
 # Keep the same app artwork on game-running and build/mod progress notifications.
 for _tpoy_notification_file in (
     "android/app/src/main/java/dev/peanuts/GameHold.java",
