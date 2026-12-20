@@ -1458,7 +1458,7 @@ insert_once(save_ui, "    static void importPick(MainActivity a, Game g) {", """
 
 """)
 insert_once(save_ui, "    private static void confirm(MainActivity a, Game g, File from, String what, Runnable after) {", "        boolean tpoyInstall = tpoyInstallImport;\n        tpoyInstallImport = false;")
-replace_once(save_ui, `                "Restore", () -> {`, `                tpoyInstall ? "Instalar" : "Restore", () -> {`)
+replace_once(save_ui, '                "Restore", () -> {', '                tpoyInstall ? "Instalar" : "Restore", () -> {')
 replace_once(save_ui,
     """    static void importPick(MainActivity a, Game g) {
         if (!ready(a, g, "import")) return;
