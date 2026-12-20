@@ -2579,3 +2579,44 @@ if game_source.count(old_resolution_branch) != 1:
     raise SystemExit("Expected exactly one separate Resolution menu branch before removing it.")
 game_source = game_source.replace(old_resolution_branch, new_resolution_branch, 1)
 game_activity.write_text(game_source, encoding="utf-8")
+# TPOY-FEx: verified streaming copy for large mod trees on Android/FUSE.
+mod_importer = ROOT / "android/app/src/main/java/dev/peanuts/mods/ModImporter.java"
+mod_importer_source = mod_importer.read_text(encoding="utf-8")
+copy_start = mod_importer_source.index("    private static void copyTree(File src, File dst, Progress progress) throws IOException {")
+copy_end = mod_importer_source.index("\n    /** {@link #copyTree}", copy_start)
+new_copy_tree = """    private static void copyTree(File src, File dst, Progress progress) throws IOException {
+        long total = estimateSize(src);
+        long[] done = {0};
+        copyTreeFiles(src, dst, progress, total, done);
+        if (done[0] != total) throw new IOException("Incomplete mod copy: copied " + done[0] + " of " + total + " bytes.");
+    }
+
+    /** Android/FUSE-safe recursive copy with streamed large files and byte-count verification. */
+    private static void copyTreeFiles(File src, File dst, Progress progress, long total, long[] done) throws IOException {
+        if (src.isDirectory()) {
+            if (!dst.exists() && !dst.mkdirs()) throw new IOException("Could not create mod folder: " + dst);
+            File[] children = src.listFiles();
+            if (children == null) throw new IOException("Could not read mod folder: " + src);
+            for (File child : children) copyTreeFiles(child, new File(dst, child.getName()), progress, total, done);
+            return;
+        }
+        if (!src.isFile()) throw new IOException("Unreadable mod file: " + src);
+        long expected = src.length(), copied = 0;
+        File parent = dst.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("Could not create folder: " + parent);
+        try (java.io.InputStream in = new java.io.BufferedInputStream(new java.io.FileInputStream(src));
+             java.io.OutputStream out = new java.io.BufferedOutputStream(new java.io.FileOutputStream(dst))) {
+            byte[] buffer = new byte[1024 * 1024];
+            int n;
+            while ((n = in.read(buffer)) != -1) {
+                out.write(buffer, 0, n);
+                copied += n;
+                done[0] += n;
+            }
+        }
+        if (copied != expected) throw new IOException("Incomplete file copy for " + src.getName() + ": " + copied + " of " + expected + " bytes.");
+        progress.onProgress(done[0], total, src.getName());
+    }"""
+mod_importer_source = mod_importer_source[:copy_start] + new_copy_tree + mod_importer_source[copy_end:]
+mod_importer.write_text(mod_importer_source, encoding="utf-8")
+
