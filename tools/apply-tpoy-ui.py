@@ -2362,14 +2362,6 @@ def tpoy_replace_resource_reference(path: str, old: str, new: str) -> None:
     p.write_text(s.replace(old, new), encoding="utf-8")
 
 for rel in (
-    "android/app/src/main/res/drawable/ic_banana.xml",
-    "android/app/src/main/res/drawable/ic_banana_happy.xml",
-    "android/app/src/main/res/drawable/ic_banana_happy_mono.xml",
-    "android/app/src/main/res/drawable/ic_banana_mono.xml",
-    "android/app/src/peanuts/res/drawable/ic_banana.xml",
-    "android/app/src/peanuts/res/drawable/ic_banana_happy.xml",
-    "android/app/src/peanuts/res/drawable/ic_banana_happy_mono.xml",
-    "android/app/src/peanuts/res/drawable/ic_banana_mono.xml",
     "android/app/src/peanuts/res/drawable/pil_layout_bottom.xml",
     "android/app/src/peanuts/res/drawable/pil_layout_right.xml",
     "android/app/src/peanuts/res/drawable/pil_layout_two.xml",
