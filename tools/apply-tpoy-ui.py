@@ -1445,6 +1445,20 @@ insert_once(game_activity,
 
 # TPOY-FEx: expose the existing safe save-import flow from the in-game T menu.
 save_ui = "android/app/src/main/java/dev/nxnative/android/SaveUi.java"
+insert_once(save_ui, "    private static Game pendingFor;", "    private static boolean tpoyInstallImport;")
+insert_once(save_ui, "    static void importPick(MainActivity a, Game g) {", """    static void importZipPick(MainActivity a, Game g) {
+        if (!ready(a, g, "import")) return;
+        tpoyInstallImport = true;
+        pendingFor = g;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/zip")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        a.startActivityForResult(i, PICK_IMPORT_ZIP);
+    }
+
+""")
+insert_once(save_ui, "    private static void confirm(MainActivity a, Game g, File from, String what, Runnable after) {", "        boolean tpoyInstall = tpoyInstallImport;\n        tpoyInstallImport = false;")
+replace_once(save_ui, `                "Restore", () -> {`, `                tpoyInstall ? "Instalar" : "Restore", () -> {`)
 replace_once(save_ui,
     """    static void importPick(MainActivity a, Game g) {
         if (!ready(a, g, "import")) return;
@@ -1956,6 +1970,7 @@ insert_once(main,
     "        bananaTaps(frame);",
     """        if (onHome()) {
             attachTPOYUpscalerButton(frame);
+            attachTPOYSaveButton(frame);
             attachTPOYModsButton(frame);
         }
 """)
@@ -1982,6 +1997,64 @@ insert_once(main,
         // immediately above the existing MODS shortcut.
         lp.setMargins(dp(18), 0, 0, dp(88));
         frame.addView(upscaler, lp);
+    }
+
+    private void attachTPOYSaveButton(FrameLayout frame) {
+        Button save = new Button(this);
+        save.setText("SAVE");
+        save.setAllCaps(false);
+        save.setTextSize(15);
+        save.setTypeface(null, android.graphics.Typeface.BOLD);
+        save.setTextColor(0xFFFFD54F);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xEE071D35);
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(2), 0xFF55DDF5);
+        save.setBackground(bg);
+        save.setElevation(dp(8));
+        save.setOnClickListener(v -> openTPOYSave());
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(150), dp(50),
+                Gravity.BOTTOM | Gravity.START);
+        lp.setMargins(dp(18), 0, 0, dp(24));
+        frame.addView(save, lp);
+    }
+
+    private void openTPOYSave() {
+        final List<Game> installed = new ArrayList<>(games);
+        if (installed.isEmpty()) {
+            Toast.makeText(this, "Primero instala Super Smash Bros. Ultimate.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (installed.size() == 1) {
+            openTPOYSaveFor(installed.get(0));
+            return;
+        }
+        String[] names = new String[installed.size()];
+        for (int i = 0; i < installed.size(); i++) names[i] = installed.get(i).name;
+        new AlertDialog.Builder(this).setTitle("Save · Selecciona un juego")
+                .setItems(names, (d, which) -> openTPOYSaveFor(installed.get(which)))
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void openTPOYSaveFor(Game game) {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Save")
+                .setMessage("Selecciona el ZIP de guardado que quieres instalar.")
+                .setPositiveButton("Seleccionar ZIP", (d, which) -> dev.nxnative.android.SaveUi.importZipPick(this, game))
+                .setNegativeButton("Cancelar", null).create();
+        dialog.setOnShowListener(ignored -> {
+            if (dialog.getWindow() != null)
+                dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF000000));
+            android.widget.TextView title = dialog.findViewById(getResources().getIdentifier("alertTitle", "id", "android"));
+            if (title != null) title.setTextColor(0xFFFFD54F);
+            android.widget.Button yes = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            android.widget.Button no = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (yes != null) yes.setTextColor(0xFFFFD54F);
+            if (no != null) no.setTextColor(0xFFFFD54F);
+            android.widget.TextView message = dialog.findViewById(android.R.id.message);
+            if (message != null) message.setTextColor(0xFFFFD54F);
+        });
+        dialog.show();
     }
 
     private void attachTPOYModsButton(FrameLayout frame) {
