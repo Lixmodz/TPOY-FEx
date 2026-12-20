@@ -11,7 +11,7 @@ loading_video_asset = REPO / "assets" / "tpoy_loading_background.mp4"
 loading_video_target = ROOT / "android/app/src/main/res/raw/tpoy_loading_background.mp4"
 if not background_asset.is_file():
     raise SystemExit(f"Missing launcher background asset: {background_asset}")
-brand_target.parent.mkdir(parents=True, exist_ok=True)
+background_target.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(background_asset, background_target)
 if not loading_video_asset.is_file():
     raise SystemExit(f"Missing loading background video: {loading_video_asset}")
@@ -2442,7 +2442,7 @@ tpoy_replace_resource_reference(
 
 
 # TPOY-FEx: remove the inherited Peanuts launcher PNGs from every mipmap density.
-# The app icon now uses the custom Super Smash Bros. Ultimate PNG in drawable-nodpi.
+# The app icon now uses the upstream Peanuts Native banana drawable; no Sparking! ZERO artwork is bundled.
 import re as _tpoy_re
 for _mipmap in (ROOT / "android/app/src").glob("*/res/mipmap-*"):
     if not _mipmap.is_dir():
